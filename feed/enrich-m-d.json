@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-d",
- "generated_at": "2026-11-27T19:22:33+00:00",
+ "generated_at": "2026-11-28T19:44:54+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -775,6 +775,33 @@
    "trailer_url": "https://tencc3001.dmm.co.jp/pv/AS8PJDklxhFQjAbqeJ7BtyXxfD3GzqckrHMt_wKILwDCkHlp8KS_fCov63lptk/cawd00589hhb.mp4",
    "cover_hires_url": "http://163.47.40.207:8901/d42Grv.jpg",
    "enriched_at": "2026-11-15T04:09:54+00:00"
+  },
+  {
+   "javdb_id": "d4D4W5",
+   "code": "SSIS588",
+   "plot": "「こんなはずじゃなかったのに…」順風満帆な教師生活で充実した日々を送っていた私。生徒に好かれるあまり‘告白’までされてしまい…。でも生徒との恋愛なんてご法度！さらりと断ったはずだったのに。ねえ待って！あなたはなんで私の服を脱がせているの？触らないで！その媚薬みたいな変な液体はなに？…っ…ねえ…私のことを恨んでいるって、どういうこと…？ちょっと…やめて……。",
+   "plot_source": "dmm",
+   "director": "トレンディ山口",
+   "maker": "エスワン ナンバーワンスタイル",
+   "duration_min": 151,
+   "score": 4.69,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssis00588/ssis00588jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/TikOQ2Uh7nG66EYjIurPxSM_ndPlSDj8t7KBxl45zNql_sb8EKQkKvwW4ku1Ja/ssis00588_mhb_w.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/d4D4W5.jpg",
+   "release_date": "2022-12-23",
+   "enriched_at": "2026-11-28T19:11:56+00:00"
   },
   {
    "javdb_id": "d4RMOB",

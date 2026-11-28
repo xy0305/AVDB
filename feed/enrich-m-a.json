@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-a",
- "generated_at": "2026-11-27T19:22:33+00:00",
+ "generated_at": "2026-11-28T19:44:54+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -396,6 +396,33 @@
     }
    ],
    "enriched_at": "2026-11-18T19:10:25+00:00"
+  },
+  {
+   "javdb_id": "An1yP",
+   "code": "SSNI716",
+   "plot": "「私、人のモノと人の幸せがほしくなっちゃうんです…」一生忘れられない結婚式に…マリッジブルーな新郎を誘い寝取り、フィッティングルームで二人きりで誘い寝取り、式直前で濃厚ディープキス＆バキュームフェラで堕とし、結婚式最中に横恋慕的な本気の寝取りSEXで新郎を惑わせる美人ウエディングプランナー…密着囁き淫語責めで誘い堕とす！幸せぶち壊し寝取り！「男の人って欲望を優先されちゃうんですね…」。",
+   "plot_source": "dmm",
+   "director": "前田文豪",
+   "maker": "エスワン ナンバーワンスタイル",
+   "duration_min": 118,
+   "score": 4.64,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00716/ssni00716jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/HHEdTGIce6T91x6YJ9jseXyxcHVBz2pc2JSctv0LPrexuymcyA8-znm2uBiKK_/ssni00716_mhb_w.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/An1yP.jpg",
+   "release_date": "2020-03-05",
+   "enriched_at": "2026-11-28T19:11:56+00:00"
   },
   {
    "javdb_id": "Aq283M",
