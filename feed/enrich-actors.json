@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-11-28T19:16:59+00:00",
+ "generated_at": "2026-11-29T19:12:00+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1852,6 +1852,20 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/7-S1/%E5%AE%89%E9%81%94%E5%A4%95%E8%8E%89.jpg",
    "gender": "female",
    "enriched_at": "2026-11-15T03:58:41+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "安齋らら",
+   "birthday": "1994-03-01",
+   "height_cm": 161,
+   "bust": 105,
+   "waist": 58,
+   "hip": 89,
+   "cup": "J",
+   "birthplace": "京都府",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/7-S1/%E5%AE%89%E9%BD%8B%E3%82%89%E3%82%89.jpg",
+   "gender": "female",
+   "enriched_at": "2026-11-29T19:11:42+00:00"
   },
   {
    "javdb_id": null,

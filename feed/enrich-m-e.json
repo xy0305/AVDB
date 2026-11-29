@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-e",
- "generated_at": "2026-11-28T19:44:54+00:00",
+ "generated_at": "2026-11-29T19:15:39+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -59,6 +59,33 @@
    "cover_hires_url": "http://163.47.40.207:8901/E2Nbx.jpg",
    "release_date": "2014-09-27",
    "enriched_at": "2026-11-17T19:11:09+00:00"
+  },
+  {
+   "javdb_id": "EJW23",
+   "code": "SSNI942",
+   "plot": "ゆらのことがずっと好きだった。でも親友のタケシに先を越され…あれから1年くらい経っただろうか、ゼミ教室に行くとゆらが泣いていた。「誰？タケシ？」メガネを外すと何も見えずタケシと勘違いすることも。原因は浮気らしい。二人を復縁させたくて、ある日メガネを壊してタケシになりきってみたら不意打ちのキス…我慢できず本能のままにセックスまで…。最低だと分かっていたけど、僕はそのままゆらを寝取ることを決意した。",
+   "plot_source": "dmm",
+   "director": "豆沢豆太郎",
+   "maker": "エスワン ナンバーワンスタイル",
+   "duration_min": 119,
+   "score": 4.43,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00942/ssni00942jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/LQEzLBQmTFzYGBJJSqr2XNF0q4SfaiweytZ6wY6ozArhkj9jt8-pXZp4VOLv2w/ssni00942_mhb_w.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/EJW23.jpg",
+   "release_date": "2020-12-17",
+   "enriched_at": "2026-11-29T19:11:15+00:00"
   },
   {
    "javdb_id": "EO0O2",

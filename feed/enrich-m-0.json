@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-0",
- "generated_at": "2026-11-28T19:44:54+00:00",
+ "generated_at": "2026-11-29T19:15:38+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -31,6 +31,33 @@
    "cover_hires_url": "http://163.47.40.207:8901/04Q0v.jpg",
    "release_date": "2020-04-04",
    "enriched_at": "2026-11-18T19:11:22+00:00"
+  },
+  {
+   "javdb_id": "04VYb",
+   "code": "SSNI727",
+   "plot": "美人でスタイル抜群、バストサイズはJカップもあると噂のキャリアウーマン。そんな女性課長と男性部下が二人だけで出張に行くことに。そして手違いで宿泊先ホテルが二人一部屋の相部屋となってしまう。普段は完璧な上司が仕事終わりの一杯でほろ酔いになり、豊満な乳房の谷間も見えてしまうほどに緊張感もほどけた姿を見せると、すぐ傍でそれを見えていた部下の欲望は爆発！朝まで美人上司に欲情し続ける絶倫の一夜が始まる！",
+   "plot_source": "dmm",
+   "director": "五右衛門",
+   "maker": "エスワン ナンバーワンスタイル",
+   "duration_min": 150,
+   "score": 4.55,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ssni00727/ssni00727jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/ID8xAAAPYxxuSkEUejFIDnE_VBkncXgrX6wt0dy7Q6xlbFyE2h-miwR_WXb6WH/ssni00727_mhb_w.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/04VYb.jpg",
+   "release_date": "2020-03-05",
+   "enriched_at": "2026-11-29T19:11:15+00:00"
   },
   {
    "javdb_id": "04emb",
