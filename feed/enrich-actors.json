@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-11-30T19:16:37+00:00",
+ "generated_at": "2026-12-01T19:15:21+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -43,6 +43,20 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/miru.jpg",
    "gender": "female",
    "enriched_at": "2026-11-15T03:54:09+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "あおいれな",
+   "birthday": "1996-03-19",
+   "height_cm": 158,
+   "bust": 74,
+   "waist": 58,
+   "hip": 86,
+   "cup": "A",
+   "birthplace": "埼玉県",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/2-Nanairo/%E3%81%82%E3%81%8A%E3%81%84%E3%82%8C%E3%81%AA.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:12:03+00:00"
   },
   {
    "javdb_id": null,
@@ -921,6 +935,20 @@
   },
   {
    "javdb_id": null,
+   "name": "優梨まいな",
+   "birthday": "1995-05-31",
+   "height_cm": 155,
+   "bust": 92,
+   "waist": 71,
+   "hip": 100,
+   "cup": "G",
+   "birthplace": "埼玉県",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/2-Nanairo/%E5%84%AA%E6%A2%A8%E3%81%BE%E3%81%84%E3%81%AA.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:12:34+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "兒玉七海",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/6-Tpowers/%E5%85%92%E7%8E%89%E4%B8%83%E6%B5%B7.jpg",
    "enriched_at": "2026-11-15T04:11:08+00:00"
@@ -1659,6 +1687,20 @@
   },
   {
    "javdb_id": null,
+   "name": "天月あず",
+   "birthday": "2000-07-18",
+   "height_cm": 162,
+   "bust": 90,
+   "waist": 62,
+   "hip": 86,
+   "cup": "F",
+   "birthplace": "神奈川県",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/4-Kawaii/%E5%A4%A9%E6%9C%88%E3%81%82%E3%81%9A.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:12:44+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "天美めあ",
    "birthday": "2002-08-08",
    "gender": "female",
@@ -1888,6 +1930,19 @@
   },
   {
    "javdb_id": null,
+   "name": "宝田もなみ",
+   "birthday": "1992-10-09",
+   "height_cm": 160,
+   "bust": 100,
+   "waist": 60,
+   "hip": 85,
+   "cup": "I",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/5-Ebody/%E5%AE%9D%E7%94%B0%E3%82%82%E3%81%AA%E3%81%BF.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:13:09+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "宮上唯依花",
    "birthday": "1977-12-01",
    "height_cm": 163,
@@ -2037,6 +2092,20 @@
    "name": "小栗操",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/8-Honnaka/%E5%B0%8F%E6%A0%97%E6%93%8D.jpg",
    "enriched_at": "2026-11-16T19:15:57+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "小梅えな",
+   "birthday": "1999-11-30",
+   "height_cm": 160,
+   "bust": 105,
+   "waist": 64,
+   "hip": 105,
+   "cup": "K",
+   "birthplace": "埼玉県",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/4-Kawaii/%E5%B0%8F%E6%A2%85%E3%81%88%E3%81%AA.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:13:32+00:00"
   },
   {
    "javdb_id": null,
@@ -2324,6 +2393,20 @@
    "name": "工藤あかね",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/v-Attackers/%E5%B7%A5%E8%97%A4%E3%81%82%E3%81%8B%E3%81%AD.jpg",
    "enriched_at": "2026-11-15T19:18:44+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "工藤ララ",
+   "birthday": "2001-03-09",
+   "height_cm": 142,
+   "bust": 83,
+   "waist": 55,
+   "hip": 86,
+   "cup": "C",
+   "birthplace": "大阪府",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/4-Kawaii/%E5%B7%A5%E8%97%A4%E3%83%A9%E3%83%A9.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:13:53+00:00"
   },
   {
    "javdb_id": null,
@@ -2988,6 +3071,19 @@
   },
   {
    "javdb_id": null,
+   "name": "本真ゆり",
+   "birthday": "1993-01-28",
+   "height_cm": 162,
+   "bust": 100,
+   "waist": 64,
+   "hip": 100,
+   "cup": "H",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/%E6%9C%AC%E7%9C%9F%E3%82%86%E3%82%8A.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:14:16+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "本郷愛",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/1-FALENO/%E6%9C%AC%E9%83%B7%E6%84%9B.jpg",
    "enriched_at": "2026-11-15T19:21:59+00:00"
@@ -3542,6 +3638,19 @@
   },
   {
    "javdb_id": null,
+   "name": "水原みその",
+   "birthday": "1998-09-15",
+   "height_cm": 156,
+   "bust": 101,
+   "waist": 64,
+   "hip": 96,
+   "cup": "J",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/4-Kawaii/%E6%B0%B4%E5%8E%9F%E3%81%BF%E3%81%9D%E3%81%AE.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:14:36+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "水咲ローラ（滝澤ローラ）",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/z-DMM%28%E9%AA%91%29/AI-Fix-%E6%B0%B4%E5%92%B2%E3%83%AD%E3%83%BC%E3%83%A9%EF%BC%88%E6%BB%9D%E6%BE%A4%E3%83%AD%E3%83%BC%E3%83%A9%EF%BC%89.jpg",
    "enriched_at": "2026-11-17T19:17:54+00:00"
@@ -3611,6 +3720,19 @@
    "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/023/72492.jpg",
    "gender": "female",
    "enriched_at": "2026-11-18T19:19:40+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "永瀬ゆい",
+   "birthday": "1997-03-12",
+   "height_cm": 150,
+   "bust": 77,
+   "waist": 54,
+   "hip": 85,
+   "cup": "A",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/2-Nanairo/%E6%B0%B8%E7%80%AC%E3%82%86%E3%81%84.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-01T19:14:56+00:00"
   },
   {
    "javdb_id": null,
@@ -4479,6 +4601,12 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/7-Moodyz/%E7%A6%8F%E7%94%B0%E3%82%86%E3%81%82.jpg",
    "gender": "female",
    "enriched_at": "2026-11-20T19:19:52+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "稲場るか",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/2-Nanairo/%E7%A8%B2%E5%A0%B4%E3%82%8B%E3%81%8B.jpg",
+   "enriched_at": "2026-12-01T19:15:21+00:00"
   },
   {
    "javdb_id": null,
