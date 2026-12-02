@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-r",
- "generated_at": "2026-12-01T19:15:29+00:00",
+ "generated_at": "2026-12-02T19:18:02+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -850,6 +850,53 @@
    ],
    "cover_hires_url": "http://163.47.40.207:8901/Rkknyg.jpg",
    "enriched_at": "2026-11-15T04:09:53+00:00"
+  },
+  {
+   "javdb_id": "Rkp1K8",
+   "code": "HBAD745",
+   "director": "六反園正史",
+   "maker": "ヒビノ",
+   "duration_min": 127,
+   "cover_hires_url": "http://163.47.40.207:8901/Rkp1K8.jpg",
+   "release_date": "2026-11-05",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:147f11ab7d238d134790ba210113b0989f6da592&amp;dn=%E7%AC%AC%E4%B8%80%E6%9C%83%E6%89%80%E6%96%B0%E7%89%87%40SIS001%40HBAD-745",
+     "size": "5.60GB",
+     "title": "第一會所新片@SIS001@HBAD-745"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:8d796242e54a1842650be279c3f3543dde5e4d28&amp;dn=HBAD-745",
+     "size": "1.32GB",
+     "title": "HBAD-745"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:946a76bc1cf8c881db3aa488f8d7c305aa938e90&amp;dn=HBAD-745",
+     "size": "1.65GB",
+     "title": "HBAD-745"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:d86e0a51322d8fd660853b5f67889233231f0af7&amp;dn=HBAD-745",
+     "size": "1.40GB",
+     "title": "HBAD-745"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:F0078C1EDBDFC3D8A025552982961BDB80F860C3&amp;dn=HBAD-745",
+     "size": "1.32GB",
+     "title": "HBAD-745"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:01353534EFC74A150C261832024A52E8353DF2B3&amp;dn=HBAD-745",
+     "size": "1.41GB",
+     "title": "HBAD-745"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:956F0640AD286117060A9EC8A85515CE1A66CCC9&amp;dn=HBAD-745",
+     "size": "5.59GB",
+     "title": "HBAD-745"
+    }
+   ],
+   "enriched_at": "2026-12-02T19:12:23+00:00"
   },
   {
    "javdb_id": "Rkp1O7",
