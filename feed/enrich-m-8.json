@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-8",
- "generated_at": "2026-12-02T19:18:02+00:00",
+ "generated_at": "2026-12-03T19:14:59+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -805,6 +805,99 @@
    "cover_hires_url": "http://163.47.40.207:8901/82gaaO.jpg",
    "release_date": "2026-11-05",
    "enriched_at": "2026-11-22T19:11:48+00:00"
+  },
+  {
+   "javdb_id": "82gmp9",
+   "code": "DLDSS584",
+   "director": "真咲南朋",
+   "maker": "DAHLIA",
+   "series": "「これでも私は上司ですー。」",
+   "duration_min": 179,
+   "cover_hires_url": "http://163.47.40.207:8901/82gmp9.jpg",
+   "release_date": "2026-12-01",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:ff3cfc97d91ca427e8a2b9e8986bf7b6ac6de59a&amp;dn=DLDSS-584-LTX",
+     "size": "10.02GB",
+     "title": "DLDSS-584-LTX"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:3b46e04f8dd6aa3b3364c79b9b3d3e76a313c22b&amp;dn=DLDSS-584-UC",
+     "size": "7.72GB",
+     "title": "DLDSS-584-UC"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:c2a287c0ddb38bd53069ad0a66b2501d7642f2c5&amp;dn=%E7%AC%AC%E4%B8%80%E6%9C%83%E6%89%80%E6%96%B0%E7%89%87%40SIS001%40DLDSS-584",
+     "size": "7.77GB",
+     "title": "第一會所新片@SIS001@DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:1e19092794073efed9e66999f542b6ead406b56f&amp;dn=DLDSS-584",
+     "size": "1.67GB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:5a1aa0bd3b4b9c1b35243db5ff487a0db0a66884&amp;dn=DLDSS-584-U",
+     "size": "7.72GB",
+     "title": "DLDSS-584-U"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:82c82334c0eeb11e5d03f0af6bc6ab8ee127ab1e&amp;dn=DLDSS-584",
+     "size": "3.69GB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:17303ea594b2d4d6ae161c52a3a640bd680092e1&amp;dn=DLDSS-584",
+     "size": "564.24MB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:6433d35713d597ae231d8a308aaba890bba43123&amp;dn=DLDSS-584",
+     "size": "4.77GB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:9dfd8ee294f9c166f0a329488f531534e836bdc8&amp;dn=DLDSS-584",
+     "size": "1.82GB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:4c9bd8f7acf2b553183caf0f6450118bb79e373d&amp;dn=DLDSS-584-LTX",
+     "size": "10.03GB",
+     "title": "DLDSS-584-LTX"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:10487e9941fcf83026b6dcb37056aec92b9a6a0d&amp;dn=DLDSS-584-AI.mp4",
+     "size": "4.71GB",
+     "title": "DLDSS-584-AI.mp4"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:f03170652b88b5b630f0719f1ea6231b7c45c4ef&amp;dn=DLDSS-584-UC",
+     "size": "4.78GB",
+     "title": "DLDSS-584-UC"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:3660dca1700bc6e8a3935beed39ad0c5b7feeb04&amp;dn=DLDSS-584-AI",
+     "size": "4.80GB",
+     "title": "DLDSS-584-AI"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:4c9932a59c2ba47baa10c8f1eefc7473f12c6640&amp;dn=DLDSS-584",
+     "size": "1.82GB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:b7f6bf96f9cca454031de521535222f36f8e7d01&amp;dn=DLDSS-584",
+     "size": "1.82GB",
+     "title": "DLDSS-584"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:8d5258c9b667db9b5df8424a7da38621187d0e6f&amp;dn=DLDSS-584",
+     "size": "7.76GB",
+     "title": "DLDSS-584"
+    }
+   ],
+   "enriched_at": "2026-12-03T19:01:15+00:00"
   },
   {
    "javdb_id": "82nJE",
