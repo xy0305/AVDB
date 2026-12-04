@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-k",
- "generated_at": "2026-12-03T19:14:59+00:00",
+ "generated_at": "2026-12-04T19:20:44+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1611,6 +1611,22 @@
    "cover_hires_url": "http://163.47.40.207:8901/kKGx0.jpg",
    "release_date": "2018-05-17",
    "enriched_at": "2026-11-16T19:11:42+00:00"
+  },
+  {
+   "javdb_id": "kKJRJV",
+   "code": "FNS274",
+   "director": "おまめさん",
+   "maker": "FALENO",
+   "duration_min": 120,
+   "release_date": "2026-12-03",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:9B1C1CD84B02D51DB10A4B47DBE4EF0B4161BAF6&amp;dn=FNS-274",
+     "size": "1.52GB",
+     "title": "FNS-274"
+    }
+   ],
+   "enriched_at": "2026-12-04T19:10:00+00:00"
   },
   {
    "javdb_id": "kKKDvN",

@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-03T19:11:47+00:00",
+ "generated_at": "2026-12-04T19:17:44+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -3325,6 +3325,20 @@
   },
   {
    "javdb_id": null,
+   "name": "柏木雫",
+   "birthday": "2003-10-29",
+   "height_cm": 155,
+   "bust": 84,
+   "waist": 56,
+   "hip": 82,
+   "cup": "D",
+   "birthplace": "秋田県",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/1-FALENO/%E6%9F%8F%E6%9C%A8%E9%9B%AB.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-04T19:14:55+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "柚木れんか",
    "birthday": "1999-11-30",
    "height_cm": 167,
@@ -3579,6 +3593,20 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/%E6%A8%AA%E5%AE%AE%E4%B8%83%E6%B5%B7.jpg",
    "gender": "female",
    "enriched_at": "2026-11-22T19:17:38+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "橋元せな",
+   "birthday": "2006-05-10",
+   "height_cm": 158,
+   "bust": 83,
+   "waist": 55,
+   "hip": 85,
+   "cup": "C",
+   "birthplace": "東京都",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/1-FALENO/%E6%A9%8B%E5%85%83%E3%81%9B%E3%81%AA.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-04T19:15:14+00:00"
   },
   {
    "javdb_id": null,
@@ -4475,6 +4503,20 @@
   },
   {
    "javdb_id": null,
+   "name": "瞳りん",
+   "birthday": "1984-09-23",
+   "height_cm": 163,
+   "bust": 89,
+   "waist": 59,
+   "hip": 86,
+   "cup": "E",
+   "birthplace": "東京都",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/9-Javrave/%E7%9E%B3%E3%82%8A%E3%82%93.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-04T19:16:38+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "石原希望",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/%E7%9F%B3%E5%8E%9F%E5%B8%8C%E6%9C%9B.jpg",
    "enriched_at": "2026-11-15T04:11:07+00:00"
@@ -4517,6 +4559,20 @@
    "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/256/458256.jpg",
    "gender": "female",
    "enriched_at": "2026-11-18T19:22:29+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "神喜ミア",
+   "birthday": "2005-10-17",
+   "height_cm": 161,
+   "bust": 85,
+   "waist": 58,
+   "hip": 85,
+   "cup": "G",
+   "birthplace": "東京都",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/1-FALENO/%E7%A5%9E%E5%96%9C%E3%83%9F%E3%82%A2.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-04T19:16:48+00:00"
   },
   {
    "javdb_id": null,

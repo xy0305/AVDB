@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-m",
- "generated_at": "2026-12-03T19:14:59+00:00",
+ "generated_at": "2026-12-04T19:20:44+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1868,6 +1868,42 @@
    "cover_hires_url": "http://163.47.40.207:8901/mOzKXr.jpg",
    "release_date": "2026-11-05",
    "enriched_at": "2026-11-16T19:11:42+00:00"
+  },
+  {
+   "javdb_id": "mOzKzv",
+   "code": "FNS272",
+   "director": "前田智徳",
+   "maker": "FALENO",
+   "duration_min": 124,
+   "release_date": "2026-12-03",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:B9AC89D689A89CEBFD9A7C55A1ABEB1368C00C47&amp;dn=%E7%AC%AC%E4%B8%80%E6%9C%83%E6%89%80%E6%96%B0%E7%89%87%40SIS001%40FNS-272",
+     "size": "5.40GB",
+     "title": "第一會所新片@SIS001@FNS-272"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:DAEE69E7F5BFD7A411F08E20D59FF9CB79409FA6&amp;dn=FNS-272",
+     "size": "1.33GB",
+     "title": "FNS-272"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:E2081AE2AE7379AD929AD13B2918E44FB4C9C192&amp;dn=FNS-272",
+     "size": "5.39GB",
+     "title": "FNS-272"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:FB8D343128197D5C0FD035CBE90F1AA5BC6AC3EE&amp;dn=FNS-272",
+     "size": "1.26GB",
+     "title": "FNS-272"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:B75017B8C9BDF68D281B316ACCFB8C2C17584660&amp;dn=FNS-272",
+     "size": "517.92MB",
+     "title": "FNS-272"
+    }
+   ],
+   "enriched_at": "2026-12-04T19:09:46+00:00"
   },
   {
    "javdb_id": "mOzew5",

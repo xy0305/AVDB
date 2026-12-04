@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-a",
- "generated_at": "2026-12-03T19:14:59+00:00",
+ "generated_at": "2026-12-04T19:20:44+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -728,6 +728,47 @@
    "cover_hires_url": "http://163.47.40.207:8901/Aq2xxM.jpg",
    "release_date": "2026-11-05",
    "enriched_at": "2026-11-22T19:11:48+00:00"
+  },
+  {
+   "javdb_id": "Aq545e",
+   "code": "FNS273",
+   "director": "太宰珍歩",
+   "maker": "FALENO",
+   "duration_min": 137,
+   "release_date": "2026-12-03",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:9B0951C74FD267D014C8273D77FF4E283150BE0D&amp;dn=FNS-273-uncensored-HD",
+     "size": "3.96GB",
+     "title": "FNS-273-uncensored-HD"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:4D5FCB4AF74602E6EA4F056FE6350D6F4FA1D254&amp;dn=FNS-273",
+     "size": "2.21GB",
+     "title": "FNS-273"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:BEE9C1D5C16C054542D1E2CCB99FD6B27621CDF7&amp;dn=FNS-273",
+     "size": "1.41GB",
+     "title": "FNS-273"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:AF6E1819A7E870B451ADD32C37694D8F244DF989&amp;dn=FNS-273-%E4%B8%AD%E6%96%87%E5%AD%97%E5%B9%95",
+     "size": "1.62GB",
+     "title": "FNS-273-中文字幕"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:3E4F34579768A254FB45371346EBD96EF58D140A&amp;dn=FNS-273",
+     "size": "5.99GB",
+     "title": "FNS-273"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:9BE7F16230BF7F17C0648D5BEE7FC0C3676F31BB&amp;dn=FNS-273",
+     "size": "5.98GB",
+     "title": "FNS-273"
+    }
+   ],
+   "enriched_at": "2026-12-04T19:09:52+00:00"
   },
   {
    "javdb_id": "Aq5nO",
