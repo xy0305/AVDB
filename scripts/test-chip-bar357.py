@@ -49,4 +49,10 @@ assert 'case ltxMagnets = "ltx_magnets"' in cat
 assert 'case ltxPlayable = "ltx_playable"' in cat
 assert 'case .ltxPlayable: return "can_play"' in cat  # serverFilterBy unchanged
 
+import plistlib
+_pl = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
+_pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
+assert _pl['CFBundleVersion'] == '357' and _pl['CFBundleShortVersionString'] == '1.0.2'
+assert _pbx.count('CURRENT_PROJECT_VERSION = 357;') == 2 and _pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+
 print("PASS chip-bar 357 contract")

@@ -30,18 +30,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '356' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 356;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '357' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 357;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 assert 'RankingFeedClient.swift in Sources' in pbx and pbx.count('RankingFeedClient.swift') >= 4
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 356' in wf and 'feat/feed-prefill-349' in wf
+assert 'Home HQ posters App 357' in wf and 'feat/feed-prefill-349' in wf
 assert 'feat/actor-grid-scroll-348' in wf and 'feat/actor-ranking-period-347' in wf
 assert wf.count('python3 scripts/test-feed-prefill349.py') == 5  # dedicated job + zzt-ranking list + remove-javverse/detail-api jobs + release regressions
 assert wf.count('python3 scripts/test-actor-grid-scroll348.py') == 5  # the 348 gate keeps its 5 run lines
-assert 'scripts/package-lut356.py' in wf and 'AVDB-356-release' in wf and 'AVDB-348-release' not in wf
-pkg = (r/'scripts/package-lut356.py').read_text()
-assert "=='356'" in pkg and 'AVDB-unsigned-1.0.2-356-official.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut357.py' in wf and 'AVDB-357-release' in wf and 'AVDB-348-release' not in wf
+pkg = (r/'scripts/package-lut357.py').read_text()
+assert "=='357'" in pkg and 'AVDB-unsigned-1.0.2-357-chipbar.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  feed-prefill-349:' in wf and '  actor-grid-scroll-348:' in wf
 
 doc = (r/'Build349-FeedPrefill.md').read_text()

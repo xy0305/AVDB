@@ -9,19 +9,19 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '356' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 356;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '357' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 357;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 assert 'HeroSwipePolicy.swift' in pbx and 'HeroCoverResolver.swift' in pbx
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 356' in wf and 'feat/home-hot-329' in wf
+assert 'Home HQ posters App 357' in wf and 'feat/home-hot-329' in wf
 assert 'feat/home-hot-328' in wf and 'feat/detail-auth-327' in wf
 assert 'python3 scripts/test-home-hot329.py' in wf
 assert 'python3 scripts/test-home-hot328.py' in wf
 assert 'python3 scripts/test-home-hero-hq326.py' in wf
 assert 'python3 scripts/test-detail-auth327.py' in wf
-assert 'scripts/package-lut356.py' in wf and 'AVDB-356-release' in wf
-assert 'AVDB-unsigned-1.0.2-356-official.ipa' in (r/'scripts/package-lut356.py').read_text()
+assert 'scripts/package-lut357.py' in wf and 'AVDB-357-release' in wf
+assert 'AVDB-unsigned-1.0.2-357-chipbar.ipa' in (r/'scripts/package-lut357.py').read_text()
 assert 'home-hot-329' in wf
 assert 'HomeHot329Tests' in wf
 assert 'test329HomeHotChrome' in wf
