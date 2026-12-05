@@ -64,12 +64,40 @@ struct SearchView: View {
             Group {
                 if submitted.isEmpty {
                     if openSettled {
-                        SearchIdleView(
-                            hotKeywords: suggest.hotKeywords,
-                            history: suggest.history,
-                            onPick: { pick($0) },
-                            onClearHistory: { suggest.clearHistory() }
-                        )
+                        VStack(spacing: 0) {
+                            // Build 356 (official 1.9.39): advanced search entry.
+                            NavigationLink {
+                                AdvancedSearchView()
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "slider.horizontal.3")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(Color.accentColor)
+                                    Text("高級搜索")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                    Text("類別 / 演員 / 片商 / 導演 / 系列 / 標籤")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("advanced-search-entry")
+                            Divider()
+                            SearchIdleView(
+                                hotKeywords: suggest.hotKeywords,
+                                history: suggest.history,
+                                onPick: { pick($0) },
+                                onClearHistory: { suggest.clearHistory() }
+                            )
+                        }
                     } else {
                         // Light placeholder while the push animates — no FlowLayout / glass chips.
                         Color.clear
@@ -744,6 +772,301 @@ struct SearchListResultView: View {
             needsLogin = false
         } catch {
             needsLogin = JavDBError.isAuthenticationFailure(error)
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// Build 356 (official 1.9.39): advanced search — one form combining
+/// the proven search parameters (keyword + movie_type + movie_filter_by
+/// + movie_sort_by) with entity pickers for actor / maker / director /
+/// series / tag that resolve names through the existing search and tag
+/// endpoints and land on the existing per-entity movie lists.
+/// Date-range and score-range controls are deliberately NOT included:
+/// /api/v2/search is login-gated and auth runs before parameter
+/// validation (probed anonymously 2026-12-05 — every parameter set,
+/// valid or bogus, returns JWTVerificationError), so whether the
+/// server accepts release/score range parameters cannot be verified
+/// without an account; unproven controls are not shipped.
+struct AdvancedSearchView: View {
+    @StateObject private var vm = AdvancedSearchViewModel()
+    @State private var keyword = ""
+    @State private var movieType: SearchMovieType = .all
+    @State private var filterBy: MovieFilterBy = .all
+    @State private var sortBy: MovieSortBy = .relevance
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("番號 / 關鍵詞（可空）", text: $keyword)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("advanced-search-keyword")
+                Picker("類別", selection: $movieType) {
+                    ForEach(SearchMovieType.allCases) { type in
+                        Text(type.title).tag(type)
+                    }
+                }
+                Picker("篩選", selection: $filterBy) {
+                    ForEach(MovieFilterBy.allCases) { filter in
+                        Text(filter.title).tag(filter)
+                    }
+                }
+                Picker("排序", selection: $sortBy) {
+                    ForEach(MovieSortBy.allCases) { sort in
+                        Text(sort.title).tag(sort)
+                    }
+                }
+                NavigationLink {
+                    SearchMovieResultView(
+                        keyword: keyword.trimmingCharacters(in: .whitespacesAndNewlines),
+                        sortBy: sortBy,
+                        filterBy: filterBy,
+                        movieType: movieType
+                    )
+                } label: {
+                    Label("按以上條件搜尋影片", systemImage: "magnifyingglass")
+                }
+                .disabled(keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            } header: {
+                Text("影片條件")
+            } footer: {
+                Text("日期區間與評分區間的服務端參數未能在登入前驗證，本版未提供這兩項控件，避免裝上未經證實的篩選。")
+            }
+
+            entitySection(
+                title: "演員",
+                placeholder: "輸入演員名查找",
+                query: $vm.actorQuery,
+                isLoading: vm.actorLoading,
+                onSearch: { Task { await vm.searchActors() } }
+            ) {
+                ForEach(vm.actorResults) { actor in
+                    NavigationLink {
+                        ActorDetailView(actorID: actor.id)
+                    } label: {
+                        HStack {
+                            Text(actor.displayName)
+                            Spacer()
+                            if let count = actor.videosCount {
+                                Text("\(count) 部").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+
+            entitySection(
+                title: "片商",
+                placeholder: "輸入片商名查找",
+                query: $vm.makerQuery,
+                isLoading: vm.makerLoading,
+                onSearch: { Task { await vm.searchNamed(kind: .maker) } }
+            ) {
+                ForEach(vm.makerResults) { item in
+                    NavigationLink {
+                        MakerMoviesView(makerID: item.id, title: item.name ?? item.id, type: tagCatalogType)
+                    } label: {
+                        namedRow(item)
+                    }
+                }
+            }
+
+            entitySection(
+                title: "導演",
+                placeholder: "輸入導演名查找",
+                query: $vm.directorQuery,
+                isLoading: vm.directorLoading,
+                onSearch: { Task { await vm.searchNamed(kind: .director) } }
+            ) {
+                ForEach(vm.directorResults) { item in
+                    NavigationLink {
+                        DirectorMoviesView(directorID: item.id, title: item.name ?? item.id, type: tagCatalogType)
+                    } label: {
+                        namedRow(item)
+                    }
+                }
+            }
+
+            entitySection(
+                title: "系列",
+                placeholder: "輸入系列名查找",
+                query: $vm.seriesQuery,
+                isLoading: vm.seriesLoading,
+                onSearch: { Task { await vm.searchNamed(kind: .series) } }
+            ) {
+                ForEach(vm.seriesResults) { item in
+                    NavigationLink {
+                        SeriesMoviesView(seriesID: item.id, title: item.name ?? item.id, type: tagCatalogType)
+                    } label: {
+                        namedRow(item)
+                    }
+                }
+            }
+
+            entitySection(
+                title: "標籤",
+                placeholder: "輸入標籤名查找",
+                query: $vm.tagQuery,
+                isLoading: vm.tagLoading,
+                onSearch: { Task { await vm.searchTags(catalogType: tagCatalogType) } }
+            ) {
+                ForEach(vm.tagResults) { tag in
+                    NavigationLink {
+                        TagMoviesView(tag: tag, catalogType: tagCatalogType)
+                    } label: {
+                        HStack {
+                            Text(tag.name ?? tag.id)
+                            Spacer()
+                            if let count = tag.count {
+                                Text("\(count) 部").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let error = vm.errorMessage {
+                Section {
+                    Text(error).font(.caption).foregroundColor(.red)
+                }
+            }
+        }
+        .navigationTitle("高級搜索")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Tag/maker/series/director lists are per-catalog; follow the
+    /// form's 类别 pick (FC2/anime fall back to the censored catalog,
+    /// matching the endpoints' 0–3 type range).
+    private var tagCatalogType: String {
+        switch movieType {
+        case .censored, .uncensored, .western, .fc2: return movieType.rawValue
+        default: return "0"
+        }
+    }
+
+    private func namedRow(_ item: NamedResult) -> some View {
+        HStack {
+            Text(item.name ?? item.id)
+            Spacer()
+            if let count = item.videosCount {
+                Text("\(count) 部").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func entitySection<Content: View>(
+        title: String,
+        placeholder: String,
+        query: Binding<String>,
+        isLoading: Bool,
+        onSearch: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Section(title) {
+            HStack {
+                TextField(placeholder, text: query)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onSubmit(onSearch)
+                Button("查找") { onSearch() }
+                    .disabled(isLoading || query.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if isLoading { ProgressView().controlSize(.small) }
+            }
+            content()
+        }
+    }
+}
+
+@MainActor
+final class AdvancedSearchViewModel: ObservableObject {
+    enum NamedKind { case maker, director, series }
+
+    @Published var actorQuery = ""
+    @Published var makerQuery = ""
+    @Published var directorQuery = ""
+    @Published var seriesQuery = ""
+    @Published var tagQuery = ""
+
+    @Published private(set) var actorResults: [Actor] = []
+    @Published private(set) var makerResults: [NamedResult] = []
+    @Published private(set) var directorResults: [NamedResult] = []
+    @Published private(set) var seriesResults: [NamedResult] = []
+    @Published private(set) var tagResults: [Tag] = []
+
+    @Published private(set) var actorLoading = false
+    @Published private(set) var makerLoading = false
+    @Published private(set) var directorLoading = false
+    @Published private(set) var seriesLoading = false
+    @Published private(set) var tagLoading = false
+
+    @Published var errorMessage: String?
+
+    func searchActors() async {
+        let q = actorQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !actorLoading else { return }
+        actorLoading = true
+        defer { actorLoading = false }
+        do {
+            actorResults = try await JavDBSDK.shared.searchActors(keyword: q)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func searchNamed(kind: NamedKind) async {
+        let query: String
+        let type: String
+        switch kind {
+        case .maker: query = makerQuery; type = "maker"
+        case .director: query = directorQuery; type = "director"
+        case .series: query = seriesQuery; type = "series"
+        }
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        switch kind {
+        case .maker: makerLoading = true
+        case .director: directorLoading = true
+        case .series: seriesLoading = true
+        }
+        defer {
+            switch kind {
+            case .maker: makerLoading = false
+            case .director: directorLoading = false
+            case .series: seriesLoading = false
+            }
+        }
+        do {
+            let items = try await JavDBSDK.shared.searchNamed(keyword: q, type: type)
+            switch kind {
+            case .maker: makerResults = items
+            case .director: directorResults = items
+            case .series: seriesResults = items
+            }
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Tags have no search endpoint; resolve by loading the catalog's
+    /// tag groups once and matching names locally.
+    func searchTags(catalogType: String) async {
+        let q = tagQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !tagLoading else { return }
+        tagLoading = true
+        defer { tagLoading = false }
+        do {
+            let groups = try await JavDBSDK.shared.tagGroups(type: catalogType)
+            let all = groups.flatMap { $0.tags ?? [] }
+            tagResults = Array(all.filter {
+                ($0.name ?? "").localizedCaseInsensitiveContains(q)
+            }.prefix(30))
+            errorMessage = nil
+        } catch {
             errorMessage = error.localizedDescription
         }
     }
