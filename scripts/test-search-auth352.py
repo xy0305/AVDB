@@ -30,17 +30,17 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '357' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 357;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '358' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 358;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 357' in wf and 'feat/search-auth-352' in wf
+assert 'Home HQ posters App 358' in wf and 'feat/search-auth-352' in wf
 assert 'feat/enrichment-351' in wf and 'revert/to-build-351' in wf
 assert wf.count('python3 scripts/test-search-auth352.py') == 5  # dedicated job + shared lists + release regressions
 assert wf.count('python3 scripts/test-enrichment351.py') == 5  # the 351 gate keeps its 5 run lines
-assert 'scripts/package-lut357.py' in wf and 'AVDB-357-release' in wf and 'AVDB-351-release' not in wf
-pkg = (r/'scripts/package-lut357.py').read_text()
-assert "=='357'" in pkg and 'AVDB-unsigned-1.0.2-357-chipbar.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut358.py' in wf and 'AVDB-358-release' in wf and 'AVDB-351-release' not in wf
+pkg = (r/'scripts/package-lut358.py').read_text()
+assert "=='358'" in pkg and 'AVDB-unsigned-1.0.2-358-scorerange.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  search-auth-352:' in wf and '  enrichment-351:' in wf
 
 doc = (r/'Build352-SearchAuth.md').read_text()
@@ -111,18 +111,20 @@ assert '"/api/v1/movies/latest", query: query, useToken: useToken)' in sdk
 assert 'useToken: Bool = false' in func_body(sdk, 'public func latestMovies(')
 assert '"/api/v1/series/letters"' in sdk and '"/api/v1/makers", query' in sdk
 
-# --- 4. Search UI: login prompt on auth failure in all four result tabs ---
+# --- 4. Search UI: login prompt on auth failure in all result tabs ---
 search = (r/'AVDB/Views/Search/SearchView.swift').read_text()
 assert 'struct SearchLoginPrompt: View' in search
 assert '搜索需要登录' in search and 'search-error-login' in search
 assert 'LoginView()' in search
-assert search.count('SearchLoginPrompt()') == 4  # movie + actor + named + list tabs
+# Build 358: the advanced-search score result view is a fifth search
+# surface with the same login prompt + reload-after-login behaviour.
+assert search.count('SearchLoginPrompt()') == 5  # movie + actor + named + list tabs + advanced score
 assert 'JavDBError.isAuthenticationMessage(error)' in search  # movie tab branches on the VM string
 assert search.count('JavDBError.isAuthenticationFailure(error)') == 3  # actor/named/list catch blocks
 assert 'try? await JavDBSDK.shared.searchActors' not in search
 assert 'try? await JavDBSDK.shared.searchNamed' not in search
 assert 'try? await JavDBSDK.shared.searchLists' not in search
-assert search.count('publisher(for: .avdbCatalogAccountChanged)') == 4  # every tab reloads after login
+assert search.count('publisher(for: .avdbCatalogAccountChanged)') == 5  # every tab reloads after login
 
 print('PASS test-search-auth352: search family fails fast logged out, movies/tags + series list + '
       'maker/director/publisher detail + v2/tags + movie magnets + user reviews + code detail send the token, '
