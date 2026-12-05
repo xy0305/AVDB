@@ -35,22 +35,54 @@ struct AVDBApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(appState)
-                .preferredColorScheme(.light)
-                .tint(Color(red: 0.12, green: 0.48, blue: 0.96))
-                .liquidGlassChrome()
-                .onChange(of: appState.currentUser?.id, initial: true) { _, accountID in
-                    PlaybackHistoryStore.shared.activate(accountID: accountID)
-                }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active {
-                        appState.restoreLogin()
-                        FollowUpdateChecker.shared.foregroundCheck()
+            ZStack {
+                ContentView()
+                    .environmentObject(appState)
+                    .preferredColorScheme(.light)
+                    .tint(Color(red: 0.12, green: 0.48, blue: 0.96))
+                    .liquidGlassChrome()
+                    .onChange(of: appState.currentUser?.id, initial: true) { _, accountID in
+                        PlaybackHistoryStore.shared.activate(accountID: accountID)
                     }
-                    if phase == .background, !FollowStore.shared.targets.isEmpty { FollowBackgroundRefresh.schedule() }
+                    .onChange(of: scenePhase) { _, phase in
+                        if phase == .active {
+                            appState.restoreLogin()
+                            FollowUpdateChecker.shared.foregroundCheck()
+                        }
+                        if phase == .background, !FollowStore.shared.targets.isEmpty { FollowBackgroundRefresh.schedule() }
+                    }
+                // Build 356 (official 1.9.39 parity): privacy shield — while
+                // the scene is not active the app-switcher snapshot must show
+                // a blurred cover instead of the real screen.
+                if scenePhase != .active {
+                    PrivacyShieldView()
+                        .transition(.identity)
                 }
+            }
+            .onAppear { ScreenAwakeSettings.shared.apply() }
         }
+    }
+}
+
+/// Build 356: full-screen cover shown whenever the scene leaves the
+/// active phase, so the recent-apps snapshot is blurred out.
+struct PrivacyShieldView: View {
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .ignoresSafeArea()
+            VStack(spacing: 12) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                Text("AVDB")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

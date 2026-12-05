@@ -409,3 +409,29 @@ final class UpdateNoticeStore: ObservableObject {
         LocalJSONStore.save(notices, key: key)
     }
 }
+
+/// Build 356 (official 1.9.39 parity): 「螢幕常亮」setting. When on, the
+/// app keeps the display awake while it is in use by disabling the idle
+/// timer; the preference persists in UserDefaults and is applied on
+/// toggle and at launch (AVDBApp).
+@MainActor
+final class ScreenAwakeSettings: ObservableObject {
+    static let shared = ScreenAwakeSettings()
+
+    private let key = "avdb.settings.screenAwake"
+
+    @Published var enabled: Bool {
+        didSet {
+            UserDefaults.standard.set(enabled, forKey: key)
+            apply()
+        }
+    }
+
+    private init() {
+        enabled = UserDefaults.standard.bool(forKey: key)
+    }
+
+    func apply() {
+        UIApplication.shared.isIdleTimerDisabled = enabled
+    }
+}

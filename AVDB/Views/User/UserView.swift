@@ -221,6 +221,8 @@ struct UserView: View {
 
                 CoverTitleSettingsSection()
 
+                PlaybackDisplaySettingsSection()
+
                 Section("下载") {
                     NavigationLink {
                         Pan115SettingsView()
@@ -810,5 +812,22 @@ struct CoverTitleSettingsSection: View {
             Text("只缓存已验证的高清封面图片（DMM / Amazon 等来源），普通封面不占这个空间。超出上限时自动清除最久未用的；改小上限会立即清理。")
         }
         .onAppear { refreshHQUsage() }
+    }
+}
+
+/// Build 356 (official 1.9.39 parity): playback/display settings —
+/// currently the 「螢幕常亮」 switch backed by ScreenAwakeSettings.
+struct PlaybackDisplaySettingsSection: View {
+    @ObservedObject private var screenAwake = ScreenAwakeSettings.shared
+
+    var body: some View {
+        Section {
+            Toggle("螢幕常亮", isOn: $screenAwake.enabled)
+                .accessibilityIdentifier("screen-awake-setting")
+        } header: {
+            Text("播放與顯示")
+        } footer: {
+            Text("開啟後 App 使用期間螢幕不自動熄滅；關閉後恢復系統自動鎖屏。")
+        }
     }
 }
