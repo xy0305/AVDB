@@ -170,7 +170,7 @@ struct UnderlineTabBar<Tab: Hashable>: View {
     }
 }
 
-/// 胶囊筛选条（≤4 项用分段控件，>4 用等宽按钮）。
+/// 胶囊筛选条（≤4 项用分段控件，>4 用单行横向滚动 chip 行）。
 struct CapsuleChipBar<Tab: Hashable>: View {
     let tabs: [(Tab, String)]
     @Binding var selection: Tab
@@ -179,7 +179,58 @@ struct CapsuleChipBar<Tab: Hashable>: View {
         if tabs.count <= 4 {
             SegmentedControlBar(tabs: tabs, selection: $selection)
         } else {
-            SegmentChipBar(tabs: tabs, selection: $selection)
+            ScrollingChipBar(tabs: tabs, selection: $selection)
+        }
+    }
+}
+
+/// 单行横向滚动 chip 行：chip 按内容定宽、单行不换行、等高，
+/// 不再包一层大胶囊容器；选中态为强调色实心胶囊，与上方
+/// UnderlineTabBar 的蓝色风格一致。Build 357 取代旧 SegmentChipBar
+/// 的等宽硬塞——6 个筛选并排时每格只剩约 38pt，长标题（LTX可播放）
+/// 被逐字压成竖排（用户 2026-12-05 装机截图）。
+struct ScrollingChipBar<Tab: Hashable>: View {
+    let tabs: [(Tab, String)]
+    @Binding var selection: Tab
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(tabs, id: \.0) { tab, title in
+                        Button {
+                            GlassHaptic.tap()
+                            withAnimation(GlassMotion.select) {
+                                selection = tab
+                            }
+                        } label: {
+                            Text(title)
+                                .font(.subheadline.weight(selection == tab ? .semibold : .regular))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .foregroundStyle(selection == tab ? Color.white : Color.primary)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 7)
+                                .background(
+                                    selection == tab ? Color.accentColor : Color(.secondarySystemFill),
+                                    in: Capsule(style: .continuous)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .id(tab)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+            }
+            .onAppear {
+                proxy.scrollTo(selection, anchor: .center)
+            }
+            .onChange(of: selection) { _, newValue in
+                withAnimation(GlassMotion.select) {
+                    proxy.scrollTo(newValue, anchor: .center)
+                }
+            }
         }
     }
 }
@@ -281,65 +332,6 @@ struct SegmentedTabBar<Tab: Hashable>: View {
             .padding(.horizontal, 8)
             .padding(.top, 4)
         }
-    }
-}
-
-/// >4 项的分段筛选。
-struct SegmentChipBar<Tab: Hashable>: View {
-    let tabs: [(Tab, String)]
-    @Binding var selection: Tab
-    @Namespace private var chipNS
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(tabs, id: \.0) { tab, title in
-                Button {
-                    GlassHaptic.tap()
-                    withAnimation(GlassMotion.select) {
-                        selection = tab
-                    }
-                } label: {
-                    Text(title)
-                        .font(.subheadline.weight(selection == tab ? .semibold : .regular))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .foregroundStyle(selection == tab ? Color.white : Color.primary)
-                        .shadow(color: selection == tab ? .black.opacity(0.16) : .clear, radius: 1, y: 0.5)
-                        .background {
-                            if selection == tab {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.ultraThinMaterial)
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.accentColor.opacity(0.72))
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(
-                                        LinearGradient(
-                                            colors: [.white.opacity(0.28), .clear, .black.opacity(0.08)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                }
-                                .matchedGeometryEffect(id: "chip-seg", in: chipNS)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(
-                                        LinearGradient(
-                                            colors: [.white.opacity(0.5), .clear, .black.opacity(0.1)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 0.55
-                                    )
-                                }
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(3)
-        .liquidGlass()
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-        .tabSwipe(tabs: tabs.map(\.0), selection: $selection)
     }
 }
 
