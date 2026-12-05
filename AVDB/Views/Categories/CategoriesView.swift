@@ -479,6 +479,20 @@ enum LatestListFilter: String, CaseIterable, Identifiable {
     case magnets = "magnets"
     case playable = "can_play"
     case subtitle = "subtitle"
+    /// Build 356 (official 1.9.43): filter_by=ltx_magnets is a real
+    /// server value but login-gated (anonymous → JWTVerificationError,
+    /// verified live 2026-12-05, three rounds), so this case sends the
+    /// account token with the latest request.
+    case ltxMagnets = "ltx_magnets"
+    /// Build 356: no server filter value for 「LTX可播放」 exists — ten
+    /// candidate values (ltx_can_play, can_play_ltx, ltx_play, …) were
+    /// all silently ignored by /api/v1/movies/latest in live probes
+    /// 2026-12-05, and the crack_model query parameter is ignored too.
+    /// The case is therefore composed client-side from proven
+    /// primitives: the can_play server filter plus the payload's own
+    /// crack_model marker (Movie.isLTXCrack). The raw value is a local
+    /// marker only and is never sent to the server.
+    case ltxPlayable = "ltx_playable"
 
     var id: String { rawValue.isEmpty ? "all" : rawValue }
 
@@ -488,8 +502,21 @@ enum LatestListFilter: String, CaseIterable, Identifiable {
         case .magnets: return "含磁鏈"
         case .playable: return "可播放"
         case .subtitle: return "字幕"
+        case .ltxMagnets: return "LTX磁鏈"
+        case .ltxPlayable: return "LTX可播放"
         }
     }
+
+    /// The filter_by value actually sent to /api/v1/movies/latest.
+    var serverFilterBy: String {
+        switch self {
+        case .ltxPlayable: return "can_play"
+        default: return rawValue
+        }
+    }
+
+    var requiresToken: Bool { self == .ltxMagnets }
+    var requiresLTXCrack: Bool { self == .ltxPlayable }
 }
 
 struct CatalogListView: View {
@@ -526,8 +553,27 @@ struct CatalogListView: View {
             case "rankings":
                 return try await JavDBSDK.shared.rankings(type: query.type, period: "daily", page: page)
             default:
+                let picked = LatestListFilter(rawValue: query.filter) ?? .all
+                if picked.requiresLTXCrack {
+                    // Build 356: LTX可播放 is composed client-side (see
+                    // LatestListFilter.ltxPlayable): walk up to three
+                    // can_play server pages per UI page and keep only
+                    // LTX-crack entries.
+                    var collected: [Movie] = []
+                    var serverPage = (page - 1) * 3 + 1
+                    for _ in 0..<3 {
+                        let batch = try await JavDBSDK.shared.latestMovies(
+                            page: serverPage, limit: 21, type: query.type,
+                            filterBy: picked.serverFilterBy, sortBy: query.sort)
+                        collected.append(contentsOf: batch.filter { $0.isLTXCrack })
+                        if batch.count < 21 { break }
+                        serverPage += 1
+                    }
+                    return collected
+                }
                 return try await JavDBSDK.shared.latestMovies(page: page, limit: 21, type: query.type,
-                    filterBy: query.filter.isEmpty ? nil : query.filter, sortBy: query.sort)
+                    filterBy: picked.serverFilterBy.isEmpty ? nil : picked.serverFilterBy,
+                    sortBy: query.sort, useToken: picked.requiresToken)
             }
         }, scopeIsCurrent: { query in
             query.account == APIClient.shared.token && query.backend == JavDBConstants.baseURL

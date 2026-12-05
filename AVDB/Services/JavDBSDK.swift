@@ -359,13 +359,19 @@ public final class JavDBSDK {
         limit: Int = 20,
         type: String? = nil,
         filterBy: String? = nil,
-        sortBy: String? = nil
+        sortBy: String? = nil,
+        useToken: Bool = false
     ) async throws -> [Movie] {
         var query = ["page": "\(page)", "limit": "\(min(limit, 50))"]
         if let type { query["type"] = type }
         if let filterBy { query["filter_by"] = filterBy }
         if let sortBy { query["sort_by"] = sortBy }
-        let resp: JavDBResponse<MovieListData> = try await client.get("/api/v1/movies/latest", query: query)
+        // Build 356: the LTX latest filters (filter_by=ltx_magnets) are
+        // login-gated server-side — anonymous calls return
+        // JWTVerificationError (verified live 2026-12-05, three rounds) —
+        // so LTX selections pass useToken: true. Plain latest stays
+        // anonymous as before.
+        let resp: JavDBResponse<MovieListData> = try await client.get("/api/v1/movies/latest", query: query, useToken: useToken)
         guard resp.isSuccess else { throw JavDBError.apiError(action: resp.action, message: resp.message) }
         guard let decoded = resp.data?.movies else { throw JavDBError.decodeError("最新列表响应缺少 movies 列表") }
         let movies = decoded.map { $0.withCatalogType(type) }

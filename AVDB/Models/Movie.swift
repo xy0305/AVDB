@@ -133,6 +133,8 @@ public struct Movie: Decodable, Identifiable, Hashable {
         self.rating = nil
         self.releaseDate = nil
         self.magnetsCount = nil
+        self.firstMagnets = nil
+        self.crackModelKey = nil
         self.canPlay = nil
         self.playSubtitle = nil
         self.hasPreviewVideo = nil
@@ -244,6 +246,15 @@ public struct Movie: Decodable, Identifiable, Hashable {
     public private(set) var releaseDate: String?
 
     public let magnetsCount: Int?
+    /// Build 356: list payloads carry `first_magnets` as the literal
+    /// strings "today" / "yesterday" (verified live 2026-12-05 against
+    /// /api/v1/movies/latest, three rounds) — the server's own
+    /// first-seed-day marker behind the official 「今日首種/昨日首種」 badge.
+    public let firstMagnets: String?
+    /// Build 356: `crack_model` object ({key, name}) from list payloads;
+    /// only the key is kept ("ltx" is the LTX crack line). Null for
+    /// ordinary releases.
+    public let crackModelKey: String?
     public let canPlay: Bool?
     public let playSubtitle: String?
     public let hasPreviewVideo: Bool?
@@ -372,6 +383,8 @@ public struct Movie: Decodable, Identifiable, Hashable {
         case coverURL = "cover_url"
         case releaseDate = "release_date"
         case magnetsCount = "magnets_count"
+        case firstMagnets = "first_magnets"
+        case crackModel = "crack_model"
         case canPlay = "can_play"
         case playSubtitle = "play_subtitle"
         case hasPreviewVideo = "has_preview_video"
@@ -400,6 +413,24 @@ public struct Movie: Decodable, Identifiable, Hashable {
         case actorMovies = "actor_movies"
         case review
         case maker, director, publisher, series
+    }
+
+    /// Build 356: `crack_model` arrives as {"key": "ltx", "name": "LTX"}
+    /// (verified live 2026-12-05); tolerate a bare string too.
+    private struct CrackModelRef: Decodable {
+        let key: String?
+
+        enum CodingKeys: String, CodingKey { case key }
+
+        init(from decoder: Decoder) throws {
+            if let c = try? decoder.container(keyedBy: CodingKeys.self) {
+                key = try? c.decode(String.self, forKey: .key)
+            } else if let s = try? decoder.singleValueContainer().decode(String.self) {
+                key = s
+            } else {
+                key = nil
+            }
+        }
     }
 
     private struct NamedRef: Decodable {
@@ -433,6 +464,8 @@ public struct Movie: Decodable, Identifiable, Hashable {
         rating = JSONFlex.double(c, .rating)
         releaseDate = JSONFlex.string(c, .releaseDate)
         magnetsCount = JSONFlex.int(c, .magnetsCount)
+        firstMagnets = JSONFlex.string(c, .firstMagnets)
+        crackModelKey = (try? c.decode(CrackModelRef.self, forKey: .crackModel))?.key
         canPlay = JSONFlex.bool(c, .canPlay)
         playSubtitle = JSONFlex.string(c, .playSubtitle)
         hasPreviewVideo = JSONFlex.bool(c, .hasPreviewVideo)
@@ -508,6 +541,20 @@ public struct Movie: Decodable, Identifiable, Hashable {
         }
         return nil
     }
+
+    /// Build 356 (official 1.9.39): first-seed-day badge text, driven by
+    /// the server's `first_magnets` marker ("today" / "yesterday").
+    public var firstMagnetBadge: String? {
+        switch firstMagnets {
+        case "today": return "今日首種"
+        case "yesterday": return "昨日首種"
+        default: return nil
+        }
+    }
+
+    /// Build 356: true when the list payload marks this release as an
+    /// LTX crack (crack_model.key == "ltx").
+    public var isLTXCrack: Bool { crackModelKey == "ltx" }
 
     public var magnetStatusText: String? {
         let count = magnetsCount ?? 0

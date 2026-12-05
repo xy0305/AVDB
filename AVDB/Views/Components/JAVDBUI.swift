@@ -467,6 +467,21 @@ struct MoviePosterCard: View {
                             .allowsHitTesting(false)
                         }
                     }
+                    .overlay(alignment: .bottomLeading) {
+                        // Build 356 (official 1.9.39): 今日首種 / 昨日首種.
+                        if let badge = movie.firstMagnetBadge {
+                            GlassChip(
+                                text: badge,
+                                tint: .green,
+                                font: .caption2.weight(.semibold),
+                                foreground: .white,
+                                compact: true,
+                                tintStrength: 0.66
+                            )
+                            .padding(5)
+                            .allowsHitTesting(false)
+                        }
+                    }
             }
             .compositingGroup()
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
