@@ -158,14 +158,32 @@ final class CategoriesViewModel: ObservableObject {
 
     /// Active non-default picks, e.g. 「可下載 · 2025 · 3月」.
     var activeFilterSummary: String {
-        groups.compactMap { group -> String? in
+        var parts = groups.compactMap { group -> String? in
             let current = selectedID(in: group)
             guard !current.isEmpty, current != "all", !(group.categoryID == "main" && current == "m") else { return nil }
             return group.tags?.first { $0.id == current }?.name
-        }.joined(separator: " · ")
+        }
+        if playableOnly { parts.insert("可播放", at: 0) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Build 356 (official 1.9.43): category 「可播放（破解）」 toggle.
+    /// The movies/tags filter_by protocol has no can_play slot that can
+    /// be verified anonymously — the endpoint is login-gated and auth
+    /// runs before parameter validation (probed 2026-12-05: baseline
+    /// and can_play-segment filters both return JWTVerificationError) —
+    /// so the toggle is composed client-side from the payload's own
+    /// can_play field: fetches filter each page and keep walking
+    /// (bounded) until a screenful is gathered. Verified on device.
+    @Published var playableOnly = false
+
+    func setPlayableOnly(_ on: Bool) {
+        guard playableOnly != on else { return }
+        playableOnly = on
     }
 
     private var page = 1
+    private var serverPage = 1
     private var hasMore = true
     private let sdk = JavDBSDK.shared
 
@@ -250,7 +268,9 @@ final class CategoriesViewModel: ObservableObject {
         requestID = id
         let type = catalog
         let nextPage = replacing ? 1 : page + 1
+        if replacing { serverPage = 1 }
         let requestedSort = sort
+        let requestedPlayable = playableOnly
         isLoading = true
         defer { if requestID == id { isLoading = false } }
         do {
@@ -260,22 +280,33 @@ final class CategoriesViewModel: ObservableObject {
                 groups = refreshedGroups
             }
             let requestedFilter = filterBy
-            let list = try await sdk.moviesByTag(
-                filterBy: requestedFilter,
-                type: nil,
-                page: nextPage,
-                limit: 24,
-                sortBy: requestedSort.sortBy,
-                orderBy: requestedSort.orderBy
-            )
-            guard requestID == id, !Task.isCancelled else { return }
+            // Build 356: in playable-only mode, walk up to four server
+            // pages per UI page and keep only can_play entries.
+            var collected: [Movie] = []
+            var lastBatch = 0
+            var walked = 0
+            repeat {
+                let batch = try await sdk.moviesByTag(
+                    filterBy: requestedFilter,
+                    type: nil,
+                    page: serverPage,
+                    limit: 24,
+                    sortBy: requestedSort.sortBy,
+                    orderBy: requestedSort.orderBy
+                )
+                guard requestID == id, !Task.isCancelled else { return }
+                serverPage += 1
+                walked += 1
+                lastBatch = batch.count
+                collected += requestedPlayable ? batch.filter { $0.canPlay == true } : batch
+            } while requestedPlayable && collected.count < 24 && lastBatch == 24 && walked < 4
             page = nextPage
-            hasMore = !list.isEmpty
+            hasMore = lastBatch > 0
             if replacing {
-                movies = list
+                movies = collected
             } else {
                 let ids = Set(movies.map(\.id))
-                movies.append(contentsOf: list.filter { !ids.contains($0.id) })
+                movies.append(contentsOf: collected.filter { !ids.contains($0.id) })
             }
             // Build 303: warm first ~2 screens of HQ covers at cell size.
             let warm = movies
@@ -700,6 +731,28 @@ struct CategoryInlineFilterPanel: View {
                         Text(vm.isLoading ? "載入篩選…" : "暫無可用篩選")
                             .font(.subheadline).foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity).padding(.vertical, 20)
+                    }
+                    // Build 356 (official 1.9.43): 「可播放（破解）」 —
+                    // a fixed toggle row above the server tag groups.
+                    HStack(alignment: .top, spacing: 10) {
+                        Text("播放")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(width: 40, alignment: .leading)
+                            .padding(.top, 5)
+                        Button {
+                            GlassHaptic.tap()
+                            vm.setPlayableOnly(!vm.playableOnly)
+                            scheduleApply()
+                        } label: {
+                            Text("可播放（破解）")
+                                .font(.subheadline.weight(vm.playableOnly ? .semibold : .regular))
+                                .foregroundStyle(vm.playableOnly ? Color.white : Color.primary)
+                                .padding(.horizontal, 12).padding(.vertical, 5)
+                                .background(vm.playableOnly ? Color.accentColor : Color(.tertiarySystemFill),
+                                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("category-filter-playable")
                     }
                     ForEach(vm.groups) { group in row(group) }
                 }
