@@ -177,6 +177,56 @@ public final class JavDBSDK {
         return movies
     }
 
+    /// 进阶搜索（GET /api/v1/advanced_search）
+    /// Build 358: the score-range parameters live on THIS endpoint, not
+    /// on /api/v2/search (which silently ignores score_min/score_max —
+    /// proven live 2026-12-05 with an account token: baseline q=人妻
+    /// returned 50 rows; adding score_min=4.5 left only 3 rows
+    /// overlapping the baseline, sampled survivors scored 4.7/5.0/5.0
+    /// and every excluded sample was 0.0; score_max=3.5 samples were
+    /// all ≤ 3.5). The keyword parameter is `q` (`keywords` is ignored),
+    /// page/limit mean the same as in search, the payload is the same
+    /// MovieListData shape, and with no conditions at all the endpoint
+    /// returns an empty set. A score of 0.0 means "unrated"
+    /// server-side, so score_min also drops unrated movies.
+    /// Only keyword + score range + paging are wired here: whether the
+    /// endpoint composes with movie_type / movie_filter_by /
+    /// movie_sort_by or the entity pickers is unverified, so those stay
+    /// on the /api/v2/search path (see AdvancedSearchView).
+    /// Token discipline matches search(): the endpoint is login-gated,
+    /// so a missing token fails fast with notLoggedIn.
+    public func advancedSearch(
+        keyword: String,
+        page: Int = 1,
+        scoreMin: Double? = nil,
+        scoreMax: Double? = nil,
+        limit: Int = 20
+    ) async throws -> [Movie] {
+        guard client.token != nil else { throw JavDBError.notLoggedIn }
+        // Bind results/cache writes to the account that issued this request.
+        let requestAccount = client.token
+        var query: [String: String] = [
+            "q": keyword,
+            "page": "\(page)",
+            "limit": "\(min(limit, 50))",
+        ]
+        if let scoreMin {
+            query["score_min"] = String(format: "%.1f", scoreMin)
+        }
+        if let scoreMax {
+            query["score_max"] = String(format: "%.1f", scoreMax)
+        }
+        let resp: JavDBResponse<MovieListData> = try await client.get("/api/v1/advanced_search", query: query, useToken: true)
+        try Task.checkCancellation()
+        guard requestAccount == client.token else { throw CancellationError() }
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        let movies = resp.data?.movies ?? []
+        rememberMovies(movies)
+        return movies
+    }
+
     /// Resolve through the same movie request/decoder as native SearchMovieResultView.
     /// `type=code` returns data.codes (series-number categories), NOT data.movies.
     public func exactMovie(code: String, refresh: Bool = false, verifyAllPages: Bool = false) async throws -> Movie? {

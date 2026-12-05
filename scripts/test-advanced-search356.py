@@ -5,11 +5,16 @@ the search endpoint's own type/filter/sort parameters plus the
 existing actor/maker/director/series search types and tag groups.
 Date/score range parameters could not be verified anonymously
 (/api/v2/search returns JWTVerificationError for every parameter set,
-auth before validation — probed 2026-12-05), so the form ships
-without those controls and says so in its footer. Contracts: entry
-from the search idle page; the form composes keyword + SearchMovieType
-+ MovieFilterBy + MovieSortBy into SearchMovieResultView and resolves
-entities through JavDBSDK.searchActors/searchNamed/tagGroups.
+auth before validation — probed 2026-12-05), so the 356 form shipped
+without those controls. Build 358 supersedes the score half of that
+decision: score_min/score_max were proven live on
+/api/v1/advanced_search with an account token and are wired now —
+their contract lives in test-score-range358.py. Date range remains
+unshipped (exhaustive live probe found no honoured wire format).
+Contracts: entry from the search idle page; the form composes
+keyword + SearchMovieType + MovieFilterBy + MovieSortBy into
+SearchMovieResultView and resolves entities through
+JavDBSDK.searchActors/searchNamed/tagGroups.
 Static source contracts on Linux; behaviour verified on device."""
 from pathlib import Path
 

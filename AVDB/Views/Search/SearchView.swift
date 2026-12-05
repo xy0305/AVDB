@@ -527,6 +527,60 @@ struct SearchMovieResultView: View {
     }
 }
 
+/// Build 358: results for the advanced-search score path
+/// (GET /api/v1/advanced_search). Same grid / login-prompt shell as
+/// SearchMovieResultView, but the loader calls
+/// JavDBSDK.advancedSearch — keyword + score range + paging only.
+struct AdvancedSearchMovieResultView: View {
+    let keyword: String
+    var scoreMin: Double? = nil
+    var scoreMax: Double? = nil
+    @StateObject private var vm: MovieListViewModel
+
+    init(
+        keyword: String,
+        scoreMin: Double? = nil,
+        scoreMax: Double? = nil
+    ) {
+        self.keyword = keyword
+        self.scoreMin = scoreMin
+        self.scoreMax = scoreMax
+        _vm = StateObject(wrappedValue: MovieListViewModel { page in
+            try await JavDBSDK.shared.advancedSearch(
+                keyword: keyword,
+                page: page,
+                scoreMin: scoreMin,
+                scoreMax: scoreMax
+            )
+        })
+    }
+
+    var body: some View {
+        ScrollView {
+            MoviePosterGrid(movies: vm.movies, onAppearLast: { movie in
+                vm.loadMoreIfNeeded(current: movie)
+            })
+            if vm.movies.isEmpty, !vm.isLoading, let error = vm.errorMessage {
+                if JavDBError.isAuthenticationMessage(error) {
+                    SearchLoginPrompt()
+                } else {
+                    Text(error)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                }
+            }
+            if vm.isLoading { ProgressView().padding() }
+        }
+        .task { if vm.movies.isEmpty { await vm.loadMore() } }
+        .refreshable { await vm.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: .avdbCatalogAccountChanged)) { _ in
+            Task { await vm.refresh() }
+        }
+    }
+}
+
 /// 演员结果
 struct SearchActorResultView: View {
     let keyword: String
@@ -782,18 +836,26 @@ struct SearchListResultView: View {
 /// + movie_sort_by) with entity pickers for actor / maker / director /
 /// series / tag that resolve names through the existing search and tag
 /// endpoints and land on the existing per-entity movie lists.
-/// Date-range and score-range controls are deliberately NOT included:
-/// /api/v2/search is login-gated and auth runs before parameter
-/// validation (probed anonymously 2026-12-05 — every parameter set,
-/// valid or bogus, returns JWTVerificationError), so whether the
-/// server accepts release/score range parameters cannot be verified
-/// without an account; unproven controls are not shipped.
+/// Build 358: the score-range section below is wired to
+/// /api/v1/advanced_search — score_min / score_max were proven live
+/// with an account token on 2026-12-05 (they are silently ignored on
+/// /api/v2/search). The score path deliberately carries ONLY keyword +
+/// score range + paging: composing it with the type/filter/sort
+/// pickers above or the entity sections below is unverified, so those
+/// keep their existing paths. Date-range controls are still NOT
+/// included: an exhaustive live probe (a dozen formats × a dozen
+/// candidate names across both endpoints) found no release-date
+/// parameter the server honours.
 struct AdvancedSearchView: View {
     @StateObject private var vm = AdvancedSearchViewModel()
     @State private var keyword = ""
     @State private var movieType: SearchMovieType = .all
     @State private var filterBy: MovieFilterBy = .all
     @State private var sortBy: MovieSortBy = .relevance
+    @State private var useScoreMin = false
+    @State private var scoreMin = 4.0
+    @State private var useScoreMax = false
+    @State private var scoreMax = 5.0
 
     var body: some View {
         Form {
@@ -831,7 +893,44 @@ struct AdvancedSearchView: View {
             } header: {
                 Text("影片條件")
             } footer: {
-                Text("日期區間與評分區間的服務端參數未能在登入前驗證，本版未提供這兩項控件，避免裝上未經證實的篩選。")
+                Text("日期區間的服務端參數經實測仍未找到可用格式，本版未提供日期控件；評分區間已實測可用，見下方「評分區間」。")
+            }
+
+            // Build 358: score range, proven on /api/v1/advanced_search
+            // (see the view's doc comment). This path carries keyword +
+            // score range only — the pickers above and the entity
+            // sections below are NOT combined with it.
+            Section {
+                Toggle("最低分", isOn: $useScoreMin)
+                    .accessibilityIdentifier("advanced-search-score-min-toggle")
+                if useScoreMin {
+                    Stepper(value: $scoreMin, in: 0.0...5.0, step: 0.1) {
+                        Text("最低分 \(scoreMin, specifier: "%.1f")")
+                    }
+                    .accessibilityIdentifier("advanced-search-score-min")
+                }
+                Toggle("最高分", isOn: $useScoreMax)
+                    .accessibilityIdentifier("advanced-search-score-max-toggle")
+                if useScoreMax {
+                    Stepper(value: $scoreMax, in: 0.0...5.0, step: 0.1) {
+                        Text("最高分 \(scoreMax, specifier: "%.1f")")
+                    }
+                    .accessibilityIdentifier("advanced-search-score-max")
+                }
+                NavigationLink {
+                    AdvancedSearchMovieResultView(
+                        keyword: keyword.trimmingCharacters(in: .whitespacesAndNewlines),
+                        scoreMin: useScoreMin ? scoreMin : nil,
+                        scoreMax: useScoreMax ? scoreMax : nil
+                    )
+                } label: {
+                    Label("按評分搜尋影片", systemImage: "star.leadinghalf.filled")
+                }
+                .disabled(keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (!useScoreMin && !useScoreMax))
+            } header: {
+                Text("評分區間")
+            } footer: {
+                Text("評分搜尋走進階搜索接口，只按關鍵詞＋評分查找，不與上方類別／篩選／排序及下方各選擇器組合。評分 0 分代表未評分影片，設定最低分會把未評分影片一併篩掉。")
             }
 
             entitySection(
