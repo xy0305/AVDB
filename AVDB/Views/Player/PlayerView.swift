@@ -545,9 +545,9 @@ struct KSChromePlayer: View {
             seekValue = currentTime
             hideTask?.cancel()
         }
-        // Preserve AVDB's duration-dependent horizontal seek scale and bounded preview.
-        let secondsPerPoint = duration > 3600 ? 0.55 : 0.35
-        seekValue = min(duration, max(0, scrubStart + Double(dx) * secondsPerPoint))
+        // Build 356 (official 1.9.39 parity): non-linear drag mapping —
+        // small drags fine-tune, large drags accelerate (SeekGestureCurve).
+        seekValue = min(duration, max(0, scrubStart + SeekGestureCurve.seconds(forDragPoints: Double(dx), duration: duration)))
         overlayValue = seekValue
         seekPreview.request(time: seekValue, duration: duration)
         overlay = .seek
@@ -1321,6 +1321,34 @@ struct KSChromePlayer: View {
 }
 
 /// Build 323: network download speed from cumulative transferred bytes (delta bytes / delta time over a short window).
+/// Build 356 (official 1.9.39: 「小幅滑動微調，大幅滑動快速跳轉」):
+/// distance → seconds mapping for the horizontal seek drag. The first
+/// `fineZonePoints` of travel move at `fineRate` seconds per point
+/// (micro-adjust); beyond that the offset grows with an accelerating
+/// curve whose full-travel value is a fixed share of the duration, so a
+/// full-width swipe crosses most of any movie while a 10 pt nudge still
+/// lands within a couple of seconds. Pure and side-effect free.
+enum SeekGestureCurve {
+    static let fineZonePoints = 30.0
+    static let fineRate = 0.06
+    /// Drag distance at which the accelerated share reaches its cap.
+    static let fullTravelPoints = 420.0
+    static let acceleratedShare = 0.85
+    static let accelerationExponent = 1.6
+
+    static func seconds(forDragPoints dx: Double, duration: Double) -> Double {
+        guard duration.isFinite, duration > 0, dx != 0 else { return 0 }
+        let travel = abs(dx)
+        let fine = min(travel, fineZonePoints) * fineRate
+        var accelerated = 0.0
+        if travel > fineZonePoints {
+            let t = min(1, (travel - fineZonePoints) / (fullTravelPoints - fineZonePoints))
+            accelerated = pow(t, accelerationExponent) * duration * acceleratedShare
+        }
+        return (dx < 0 ? -1 : 1) * (fine + accelerated)
+    }
+}
+
 struct PlaybackThroughputSampler: Equatable {
     private var lastBytes: Int64?
     private var lastTime: TimeInterval = 0
