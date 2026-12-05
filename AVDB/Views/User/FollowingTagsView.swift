@@ -21,6 +21,18 @@ struct FollowingTagsView: View {
                     title: "暫無關注",
                     subtitle: "在演員 / 類別 / 清單頁可以加入關注"
                 )
+                // Build 356 (official 1.9.39): after deleting everything,
+                // one tap restores the common preset tags.
+                Button {
+                    Task { await restoreCommonTags() }
+                } label: {
+                    Label("一鍵加回常用標籤", systemImage: "arrow.counterclockwise")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 9)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("following-tags-restore-common")
                 if let err = store.errorMessage {
                     Text(err).font(.caption).foregroundColor(.red)
                 }
@@ -58,6 +70,16 @@ struct FollowingTagsView: View {
                     .onDelete { indexSet in
                         Task { await deleteTagsRemote(at: indexSet) }
                     }
+                    if CommonFollowingTag.missingPresets(in: store.tags) != nil {
+                        Section {
+                            Button {
+                                Task { await restoreCommonTags() }
+                            } label: {
+                                Label("加回常用標籤", systemImage: "arrow.counterclockwise")
+                            }
+                            .accessibilityIdentifier("following-tags-restore-common")
+                        }
+                    }
                 }
             }
         }
@@ -85,6 +107,42 @@ struct FollowingTagsView: View {
             _ = try? await JavDBSDK.shared.unfollowTag(id)
             store.remove(id)
         }
+    }
+
+    /// Build 356: re-follow every preset the account is missing, through
+    /// the same single-create endpoint list follows already use.
+    private func restoreCommonTags() async {
+        guard let missing = CommonFollowingTag.missingPresets(in: store.tags) else { return }
+        for preset in missing {
+            if let tag = try? await JavDBSDK.shared.followTag(name: preset.name, value: preset.value) {
+                store.add(tag)
+            }
+        }
+        await store.refreshFromServer()
+    }
+}
+
+/// Build 356 (official 1.9.39): the built-in common following tags the
+/// official app restores in one tap. Values are filter_by strings in
+/// the protocol the app already uses: catalog defaults are the
+/// categories page's own `{type}:t:m::::` filter (CategoriesViewModel),
+/// and the genre preset uses the proven `0:t::{tagID}::` form
+/// (RecommendationJavDBSource) with tag 17 (巨乳, per the
+/// CategoriesViewModel protocol examples). Server acceptance of the
+/// create calls is verified on device.
+enum CommonFollowingTag {
+    static let presets: [(name: String, value: String)] = [
+        ("有碼", "0:t:m::::"),
+        ("無碼", "1:t:m::::"),
+        ("歐美", "2:t:m::::"),
+        ("巨乳", "0:t::17::"),
+    ]
+
+    /// Presets whose value is not already followed; nil when complete.
+    static func missingPresets(in tags: [FollowingTag]) -> [(name: String, value: String)]? {
+        let existing = Set(tags.compactMap { $0.value })
+        let missing = presets.filter { !existing.contains($0.value) }
+        return missing.isEmpty ? nil : missing
     }
 }
 
