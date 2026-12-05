@@ -7,7 +7,7 @@ struct PosterProvenance: Equatable, Sendable {
 
     init(source: String) {
         switch URL(string: source)?.host?.lowercased() {
-        case "tp.spfcas.com", "c0.jdbstatic.com": label = "JavDB"
+        case "tp.mllsh.com", "tp.spfcas.com", "c0.jdbstatic.com": label = "JavDB"
         case "pics.dmm.co.jp", "awsimgsrc.dmm.co.jp": label = "DMM"
         case "m.media-amazon.com", "images-na.ssl-images-amazon.com": label = "Amazon"
         case "www.tenhow.net": label = "Tenhow"

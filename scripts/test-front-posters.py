@@ -11,7 +11,7 @@ sampler = sampler.replace('-> UIImage?', '-> CGImage?').replace('return UIImage(
 swift = '''import Foundation
 import CoreGraphics
 import ImageIO
-enum JavDBConstants { static let imageCDNHost="tp.spfcas.com"; static let webCDNHost="c0.jdbstatic.com" }
+enum JavDBConstants { static let imageCDNHost="tp.mllsh.com"; static let legacyImageCDNHost="tp.spfcas.com"; static let webCDNHost="c0.jdbstatic.com" }
 ''' + policy + '\n' + sampler + r'''
 let wrap="https://tp.spfcas.com/key/covers/aa/test.jpg"
 let thumb="https://tp.spfcas.com/key/small_covers/aa/test.jpg"

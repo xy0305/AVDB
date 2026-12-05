@@ -208,7 +208,7 @@ public enum JavDBCoverEnhance {
     public static func isJavDBNativeCover(_ urlString: String) -> Bool {
         guard let url = URL(string: urlString), let host = url.host?.lowercased() else { return false }
         let path = url.path.lowercased()
-        guard host == JavDBConstants.imageCDNHost || host == JavDBConstants.webCDNHost else { return false }
+        guard host == JavDBConstants.imageCDNHost || host == JavDBConstants.legacyImageCDNHost || host == JavDBConstants.webCDNHost else { return false }
         // Movie jackets only — never actress/avatar or unrelated CDN paths.
         return path.contains("/covers/") || path.contains("/small_covers/")
     }
@@ -244,6 +244,7 @@ public enum FrontPosterPolicy {
         guard let url = URL(string: value), let host = url.host?.lowercased() else { return false }
         let path = url.path.lowercased()
         return (host == JavDBConstants.imageCDNHost && path.contains("/covers/"))
+            || (host == JavDBConstants.legacyImageCDNHost && path.contains("/covers/"))
             || (host == JavDBConstants.webCDNHost && path.contains("/covers/"))
             || (host == "image.mgstage.com" && path.contains("/pb_e_"))
             || isHQStoreJacket(value)
@@ -545,9 +546,10 @@ public actor ImageLoader {
             || urlString.contains("image.mgstage.com")
     }
 
-    /// 判断是否为 App 专用加密 CDN（tp.spfcas.com）
+    /// 判断是否为 App 专用加密 CDN（tp.mllsh.com；旧址 tp.spfcas.com 同样处理）
     private static func isEncryptedCDN(_ urlString: String) -> Bool {
         return urlString.contains(JavDBConstants.imageCDNHost)
+            || urlString.contains(JavDBConstants.legacyImageCDNHost)
     }
 
     #if DEBUG

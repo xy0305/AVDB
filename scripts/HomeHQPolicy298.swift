@@ -3,7 +3,7 @@ import CryptoKit
 import UIKit
 
 // Build 298 policy host. Neutral geometry only: no image hosts are contacted.
-enum JavDBConstants { static let imageCDNHost = "tp.spfcas.com"; static let webCDNHost = "c0.jdbstatic.com" }
+enum JavDBConstants { static let imageCDNHost = "tp.mllsh.com"; static let legacyImageCDNHost = "tp.spfcas.com"; static let webCDNHost = "c0.jdbstatic.com" }
 enum JavBusActorRequests { static let version = "fixture" }
 final class APIClient { static let shared = APIClient(); var token: String? = "account-a" }
 

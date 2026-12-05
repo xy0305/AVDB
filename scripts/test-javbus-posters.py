@@ -9,7 +9,7 @@ source='\n'.join((services/f).read_text() for f in ['JavRankingCore.swift','Tenh
 # Foundation CGRect works on Darwin; share the exact production crop implementation.
 image=(services/'ImageLoader.swift').read_text()
 front='public enum FrontPosterPolicy {'+image.split('public enum FrontPosterPolicy {',1)[1].split('\n/// 图片加载器（单例）',1)[0]
-source+='\nenum JavDBConstants { static let imageCDNHost="tp.spfcas.com"; static let webCDNHost="c0.jdbstatic.com" }\n'+front
+source+='\nenum JavDBConstants { static let imageCDNHost="tp.mllsh.com"; static let legacyImageCDNHost="tp.spfcas.com"; static let webCDNHost="c0.jdbstatic.com" }\n'+front
 source+='\nlet fixture = '+json.dumps(fixture,ensure_ascii=False)+'\nlet fixture2 = '+json.dumps(fixture2,ensure_ascii=False)+'\n'
 source+=r'''
 @main struct JavBusRegression {

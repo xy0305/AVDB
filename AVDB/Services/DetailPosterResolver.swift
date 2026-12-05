@@ -455,7 +455,7 @@ enum DetailPosterResolver {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               url.query == nil, url.fragment == nil else { return false }
         let host = url.host?.lowercased()
-        return (host == JavDBConstants.imageCDNHost || host == JavDBConstants.webCDNHost)
+        return (host == JavDBConstants.imageCDNHost || host == JavDBConstants.legacyImageCDNHost || host == JavDBConstants.webCDNHost)
             && (url.path.contains("/covers/") || url.path.contains("/small_covers/"))
     }
 
@@ -564,7 +564,7 @@ enum DetailPosterResolver {
                 data.append(byte)
             }
             try Task.checkCancellation()
-            if url.host?.lowercased() == JavDBConstants.imageCDNHost {
+            if let h = url.host?.lowercased(), h == JavDBConstants.imageCDNHost || h == JavDBConstants.legacyImageCDNHost {
                 data = JavDBSignature.decryptImage(data)
             }
             return await Task.detached(priority: .utility) {

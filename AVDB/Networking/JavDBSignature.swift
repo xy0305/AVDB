@@ -17,8 +17,11 @@ public enum JavDBConstants {
     /// 测试/默认基址（Dart 代码 HttpApi.baseUrl 默认值）
     public static let stagingBaseURL = "https://staging.letidi.com"
 
-    /// 图片/视频 CDN（加密流）
-    public static let imageCDNHost = "tp.spfcas.com"
+    /// 图片/视频 CDN（加密流）。2026-12 起接口回包改用新图床 tp.mllsh.com。
+    public static let imageCDNHost = "tp.mllsh.com"
+
+    /// 旧图床（仍在线）：收藏与缓存中的旧地址继续按加密流处理，保持兼容。
+    public static let legacyImageCDNHost = "tp.spfcas.com"
 
     /// 网页版图片 CDN（含水印）
     public static let webCDNHost = "c0.jdbstatic.com"
