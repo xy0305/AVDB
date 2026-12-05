@@ -2033,25 +2033,53 @@ struct ArticlesView: View {
 struct HotReviewsView: View {
     @State private var reviews: [Review] = []
     @State private var loading = true
+    @State private var loadError: String?
+    /// Build 356: period tabs — 本週 / 上週熱評 / 上月熱評 / 全部,
+    /// backed by the hotly endpoint's now-required period parameter.
+    @State private var period: HotReviewsPeriod = .week
 
     var body: some View {
-        Group {
-            if loading && reviews.isEmpty {
-                EmptyStateView(text: "載入短評…")
-            } else {
-                List(reviews, id: \.stableReviewID) { review in
-                    ReviewRow(review: review)
-                        .listRowSeparator(.hidden)
+        VStack(spacing: 0) {
+            Picker("時段", selection: $period) {
+                ForEach(HotReviewsPeriod.allCases) { item in
+                    Text(item.title).tag(item)
                 }
-                .listStyle(.plain)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .accessibilityIdentifier("hot-reviews-period-picker")
+
+            Group {
+                if loading && reviews.isEmpty {
+                    EmptyStateView(text: "載入短評…")
+                } else if let loadError, reviews.isEmpty {
+                    EmptyStateView(text: loadError)
+                } else {
+                    List(reviews, id: \.stableReviewID) { review in
+                        ReviewRow(review: review)
+                            .listRowSeparator(.hidden)
+                    }
+                    .listStyle(.plain)
+                }
             }
         }
         .navigationTitle("看短評")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            loading = true
-            reviews = (try? await JavDBSDK.shared.hotReviews()) ?? []
-            loading = false
+        .task { await load() }
+        .onChange(of: period) { _, _ in
+            Task { await load() }
+        }
+    }
+
+    private func load() async {
+        loading = true
+        loadError = nil
+        defer { loading = false }
+        do {
+            reviews = try await JavDBSDK.shared.hotReviews(period: period)
+        } catch {
+            loadError = error.localizedDescription
         }
     }
 }

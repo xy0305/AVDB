@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Build 356: hotly ParameterInvalid fixed + period tabs.
+Live evidence 2026-12-05 (anonymous, official signing, three rounds):
+GET /api/v1/reviews/hotly without period returns ParameterInvalid
+「参数不能为空: period」; period=week returns current-week reviews,
+period=weekly last week's (created 2026-11-23..28), period=monthly
+last month's (2026-11-02..28), period=all all-time. Contracts: the SDK
+always sends period and checks isSuccess (no more silent empty page);
+HotReviewsView exposes the four periods as a segmented picker and
+surfaces load errors. Static source contracts on Linux; behaviour
+verified on device."""
+from pathlib import Path
+
+r = Path(__file__).resolve().parents[1]
+
+sdk = (r/'AVDB/Services/JavDBSDK.swift').read_text()
+assert 'public enum HotReviewsPeriod: String, CaseIterable, Identifiable' in sdk
+assert 'public func hotReviews(period: HotReviewsPeriod = .week) async throws -> [Review]' in sdk
+assert '"/api/v1/reviews/hotly", query: ["period": period.rawValue]' in sdk
+assert 'case .weekly: return "上週熱評"' in sdk
+assert 'case .monthly: return "上月熱評"' in sdk
+
+home = (r/'AVDB/Views/Home/HomeView.swift').read_text()
+assert '@State private var period: HotReviewsPeriod = .week' in home
+assert 'hot-reviews-period-picker' in home
+assert 'JavDBSDK.shared.hotReviews(period: period)' in home
+assert 'hotReviews()) ?? []' not in home
+
+print("PASS hot-reviews 356 contract")

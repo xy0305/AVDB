@@ -72,6 +72,25 @@ public enum SearchMovieType: String, CaseIterable, Identifiable {
     }
 }
 
+/// 热评时段（官方 hotly 的 period 参数，Build 356 实测）
+public enum HotReviewsPeriod: String, CaseIterable, Identifiable {
+    case week
+    case weekly
+    case monthly
+    case all
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .week: return "本週"
+        case .weekly: return "上週熱評"
+        case .monthly: return "上月熱評"
+        case .all: return "全部"
+        }
+    }
+}
+
 /// JAVDB SDK
 @MainActor
 public final class JavDBSDK {
@@ -932,9 +951,21 @@ public final class JavDBSDK {
         return resp.data?.tags ?? []
     }
 
-    /// 热门影评（GET /api/v1/reviews/hotly）
-    public func hotReviews() async throws -> [Review] {
-        let resp: JavDBResponse<ReviewListData> = try await client.get("/api/v1/reviews/hotly")
+    /// 热门影评（GET /api/v1/reviews/hotly?period=）
+    /// Build 356: the endpoint's ParameterInvalid drift is diagnosed —
+    /// it now REQUIRES period (anonymous probe 2026-12-05: no period →
+    /// ParameterInvalid「参数不能为空: period」). Verified values:
+    /// week = current week, weekly = last week (reviews created
+    /// 2026-11-23…28), monthly = last month (2026-11-02…28),
+    /// all = all-time; unknown values fall back to week. The old
+    /// parameterless call therefore always failed and the page silently
+    /// showed nothing (the Build 341/342 `try? ?? []` swallow).
+    public func hotReviews(period: HotReviewsPeriod = .week) async throws -> [Review] {
+        let resp: JavDBResponse<ReviewListData> = try await client.get(
+            "/api/v1/reviews/hotly", query: ["period": period.rawValue])
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
         return resp.data?.reviews ?? []
     }
 
