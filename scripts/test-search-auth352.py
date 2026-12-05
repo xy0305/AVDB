@@ -105,7 +105,10 @@ assert '"/api/v1/codes/\\(id)", useToken: true' in code_detail
 
 # --- 3. Endpoints the audit found still anonymous stay anonymous ---
 assert '"/api/v1/movies/recommend", query: query)' in sdk
-assert '"/api/v1/movies/latest", query: query)' in sdk
+# Build 356: latestMovies gained an opt-in useToken (LTX filter needs
+# login); the default stays anonymous, which is what this gate protects.
+assert '"/api/v1/movies/latest", query: query, useToken: useToken)' in sdk
+assert 'useToken: Bool = false' in func_body(sdk, 'public func latestMovies(')
 assert '"/api/v1/series/letters"' in sdk and '"/api/v1/makers", query' in sdk
 
 # --- 4. Search UI: login prompt on auth failure in all four result tabs ---

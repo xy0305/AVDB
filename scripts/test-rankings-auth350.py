@@ -68,7 +68,10 @@ assert '"/api/v1/search_magnet"' in magnet and 'useToken: true' in magnet
 
 # --- 3. Endpoints the audit found still anonymous stay anonymous ---
 assert '"/api/v1/movies/recommend", query: query)' in sdk
-assert '"/api/v1/movies/latest", query: query)' in sdk
+# Build 356: latestMovies gained an opt-in useToken (LTX filter needs
+# login); the default stays anonymous, which is what this gate protects.
+assert '"/api/v1/movies/latest", query: query, useToken: useToken)' in sdk
+assert 'useToken: Bool = false' in func_body(sdk, 'public func latestMovies(')
 
 print('PASS test-rankings-auth350: rankings + actor rankings + playback rankings and '
       'search_magnet send the token, still-anonymous endpoints untouched, release 355')

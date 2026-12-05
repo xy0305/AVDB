@@ -155,7 +155,7 @@ assert 'HomeAmbientBackground(ambient: ambient' in view
 assert 'static let accent = Color(red: 1.0, green: 138.0 / 255.0, blue: 61.0 / 255.0)' in home
 assert 'shortcutRow' not in home
 qa = view.split('private func quickActionRow')[1].split('// MARK: Rails')[0]
-assert qa.count('quickAction("') == 12
+assert qa.count('quickAction("') == 13
 assert 'MoviePosterGrid(' not in view
 assert 'usable / 3' in metrics  # 329: 3-column grid card width
 sb = home.split('private struct HomeSearchButton: View {')[1].split('private struct HomeTopScrim')[0]

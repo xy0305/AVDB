@@ -134,7 +134,7 @@ assert '.easeOut(duration: HeroCoverPolicy.crossfadeDuration)' in page
 
 # --- 4. All 12 shortcuts: liquidGlassCircle, LiquidGlassContainer on iPhone only ---
 qa = home.split('private func quickActionRow')[1].split('// MARK: Rails')[0]
-assert qa.count('quickAction("') == 12
+assert qa.count('quickAction("') == 13
 assert 'liquidGlassCircle(interactive: true)' in home.split('private func quickAction(')[1].split('// MARK: Rails')[0]
 assert 'Color(.secondarySystemBackground)' not in home.split('private func quickAction(')[1].split('// MARK: Rails')[0]
 assert 'LiquidGlassContainer { quickActionScroll(m) }' in qa

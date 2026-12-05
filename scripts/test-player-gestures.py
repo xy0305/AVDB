@@ -25,7 +25,10 @@ assert 'sourceID != c.parent.sourceID' in player
 assert 'showLUT || seekPending || (isSeeking && !horizontalDrag)' in player
 assert 'if horizontalDrag && !cancelled' in player
 assert 'seekGeneration == token' in player
-assert 'duration > 3600 ? 0.55 : 0.35' in player
+# Build 356: the linear seconds-per-point scale was replaced by
+# SeekGestureCurve (fine zone + power curve); see test-seek-curve356.
+assert 'SeekGestureCurve.seconds(forDragPoints: Double(dx), duration: duration)' in player
+assert 'secondsPerPoint' not in player
 # Pause and buffering are not eligibility gates in the UIKit receiver.
 receiver = player.split('struct PlayerGestureLayer:')[1]
 assert 'isPlaying' not in receiver and 'isBuffering' not in receiver
