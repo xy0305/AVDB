@@ -10,6 +10,7 @@ import SwiftUI
 struct UserView: View {
     @EnvironmentObject private var appState: AppState
     @ObservedObject private var pan115 = Pan115Settings.shared
+    @ObservedObject private var notifications = NotificationsStore.shared
     @State private var showLogin = false
 
     var body: some View {
@@ -120,6 +121,21 @@ struct UserView: View {
                         }
                         NavigationLink { UpdateNoticesView() } label: {
                             Label("新作提醒", systemImage: "bell")
+                        }
+                        NavigationLink { NotificationsView() } label: {
+                            HStack {
+                                Label("站內通知", systemImage: "bell.badge")
+                                Spacer()
+                                if notifications.unreadCount > 0 {
+                                    Text("\(notifications.unreadCount)")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(Color.red, in: Capsule())
+                                        .accessibilityIdentifier("notifications-unread-badge")
+                                }
+                            }
                         }
                         NavigationLink { DownloadQueueView() } label: {
                             Label("下载队列", systemImage: "arrow.down.circle")
@@ -299,6 +315,10 @@ struct UserView: View {
             .frame(maxWidth: .infinity)
             .navigationTitle("我的")
             .liquidGlassList()
+            .task {
+                // Build 356: keep the 站内通知 unread badge fresh on entry.
+                if appState.isLoggedIn { await notifications.refresh() }
+            }
             .modifier(TangxinHistoryDestinations())
             .modifier(OneHistoryDestinations())
             .modifier(PlaybackHistoryMenuDestinations())

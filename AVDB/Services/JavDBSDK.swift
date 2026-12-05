@@ -1070,6 +1070,94 @@ public final class JavDBSDK {
         return resp.isSuccess
     }
 
+    /// 站内通知（GET /api/v1/users/notifications）— Build 356.
+    /// Endpoint existence verified live 2026-12-05: anonymous calls
+    /// return JWTVerificationError (route exists, login-gated), while
+    /// sibling guesses (/api/v1/notifications, /users/messages,
+    /// /users/notices) return 404. Payload shape needs a token, so the
+    /// list wrapper tolerates the common collection keys and the screen
+    /// is verified on device.
+    public func notifications(page: Int = 1, limit: Int = 24) async throws -> [UserNotification] {
+        struct NoticeData: Decodable {
+            let items: [UserNotification]?
+            enum CodingKeys: String, CodingKey {
+                case notifications, list, items
+            }
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                items = try c.decodeIfPresent([UserNotification].self, forKey: .notifications)
+                    ?? c.decodeIfPresent([UserNotification].self, forKey: .list)
+                    ?? c.decodeIfPresent([UserNotification].self, forKey: .items)
+            }
+        }
+        let resp: JavDBResponse<NoticeData> = try await client.get(
+            "/api/v1/users/notifications",
+            query: ["page": "\(page)", "limit": "\(limit)"],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return resp.data?.items ?? []
+    }
+
+    /// 我的反馈列表（GET /api/v1/feedbacks）— Build 356. Existence
+    /// verified live 2026-12-05 the same way as notifications
+    /// (JWTVerificationError anonymously, not 404); payload shape is
+    /// verified on device.
+    public func myFeedbacks(page: Int = 1, limit: Int = 24) async throws -> [FeedbackThread] {
+        struct FeedbackData: Decodable {
+            let items: [FeedbackThread]?
+            enum CodingKeys: String, CodingKey {
+                case feedbacks, list, items
+            }
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                items = try c.decodeIfPresent([FeedbackThread].self, forKey: .feedbacks)
+                    ?? c.decodeIfPresent([FeedbackThread].self, forKey: .list)
+                    ?? c.decodeIfPresent([FeedbackThread].self, forKey: .items)
+            }
+        }
+        let resp: JavDBResponse<FeedbackData> = try await client.get(
+            "/api/v1/feedbacks",
+            query: ["page": "\(page)", "limit": "\(limit)"],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return resp.data?.items ?? []
+    }
+
+    /// 反馈详情（GET /api/v1/feedbacks/{id}）— Build 356. The /{id}
+    /// route's existence is verified the same way; thread/reply field
+    /// names follow the flexible FeedbackThread model.
+    public func feedbackDetail(_ id: String) async throws -> FeedbackThread? {
+        struct Wrap: Decodable { let feedback: FeedbackThread? }
+        let resp: JavDBResponse<Wrap> = try await client.get(
+            "/api/v1/feedbacks/\(id)", useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return resp.data?.feedback
+    }
+
+    /// 回复反馈（POST /api/v1/feedbacks/{id}/replies）— Build 356.
+    /// INFERRED contract: the collection and detail routes are
+    /// live-verified, but no reply route could be probed anonymously
+    /// (GET on the replies path returns 404; POST cannot be probed
+    /// without an account). Wired per the inferred REST shape and
+    /// verified on device; the detail screen surfaces failures instead
+    /// of pretending a reply was sent.
+    public func replyFeedback(_ id: String, content: String) async throws -> Bool {
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/feedbacks/\(id)/replies",
+            form: ["content": content],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
     /// 我想看 / 我看过（GET /api/v2/users/review_movies?status=want_watch|watched）
     public func reviewMovies(status: String, page: Int = 1, limit: Int = 24) async throws -> [Movie] {
         let resp: JavDBResponse<MovieListData> = try await client.get(

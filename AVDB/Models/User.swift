@@ -237,3 +237,92 @@ public struct MagnetField: Codable {
     public let key: String?
     public let value: String?
 }
+
+/// Build 356: station notification from GET /api/v1/users/notifications.
+/// Endpoint existence was verified live 2026-12-05 (anonymous calls get
+/// JWTVerificationError, not 404 — the route exists and is login-gated),
+/// but the payload shape needs a token, so decoding is fully flexible
+/// and the screen is verified on device.
+public struct UserNotification: Decodable, Identifiable, Hashable {
+    public let id: String
+    public let title: String?
+    public let content: String?
+    public let createdAt: String?
+    public let isRead: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, content
+        case createdAt = "created_at"
+        case isRead = "is_read"
+        case readAt = "read_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = JSONFlex.string(c, .id) ?? UUID().uuidString
+        title = try? c.decode(String.self, forKey: .title)
+        content = try? c.decode(String.self, forKey: .content)
+        createdAt = JSONFlex.string(c, .createdAt)
+        if let flag = JSONFlex.bool(c, .isRead) {
+            isRead = flag
+        } else if c.contains(.readAt) {
+            isRead = (try? c.decode(String.self, forKey: .readAt)) != nil
+        } else {
+            isRead = nil
+        }
+    }
+}
+
+/// Build 356: one entry of the user's own feedback history
+/// (GET /api/v1/feedbacks — same live-verified existence as the
+/// notifications endpoint; payload shape verified on device).
+public struct FeedbackThread: Decodable, Identifiable, Hashable {
+    public let id: String
+    public let content: String?
+    public let createdAt: String?
+    public let status: String?
+    public let replies: [FeedbackReply]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, content, status, replies
+        case createdAt = "created_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = JSONFlex.string(c, .id) ?? UUID().uuidString
+        content = try? c.decode(String.self, forKey: .content)
+        createdAt = JSONFlex.string(c, .createdAt)
+        status = try? c.decode(String.self, forKey: .status)
+        replies = try? c.decode([FeedbackReply].self, forKey: .replies)
+    }
+}
+
+/// Build 356: one message inside a feedback thread; staff replies are
+/// flagged when the payload carries an admin marker.
+public struct FeedbackReply: Decodable, Identifiable, Hashable {
+    public let id: String
+    public let content: String?
+    public let createdAt: String?
+    public let isStaff: Bool?
+    public let imageURL: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, content
+        case createdAt = "created_at"
+        case isStaff = "is_admin"
+        case staffAlt = "is_staff"
+        case imageURL = "image_url"
+        case imageAlt = "image"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = JSONFlex.string(c, .id) ?? UUID().uuidString
+        content = try? c.decode(String.self, forKey: .content)
+        createdAt = JSONFlex.string(c, .createdAt)
+        isStaff = JSONFlex.bool(c, .isStaff) ?? JSONFlex.bool(c, .staffAlt)
+        imageURL = (try? c.decode(String.self, forKey: .imageURL))
+            ?? (try? c.decode(String.self, forKey: .imageAlt))
+    }
+}

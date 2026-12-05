@@ -516,3 +516,80 @@ struct TripleDrawView: View {
         savedID = nil
     }
 }
+
+// MARK: - 站内通知（Build 356）
+
+/// Build 356 (official 1.9.39): station notifications from
+/// /api/v1/users/notifications. This is the server inbox — distinct
+/// from UpdateNoticeStore's local new-release reminders. The endpoint
+/// is live-verified to exist (login-gated); its payload shape is
+/// verified on device, so load failures surface as an error row
+/// instead of a fake empty inbox.
+@MainActor
+final class NotificationsStore: ObservableObject {
+    static let shared = NotificationsStore()
+
+    @Published var items: [UserNotification] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+
+    var unreadCount: Int { items.filter { $0.isRead == false }.count }
+
+    func refresh() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            items = try await JavDBSDK.shared.notifications()
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+struct NotificationsView: View {
+    @ObservedObject private var store = NotificationsStore.shared
+
+    var body: some View {
+        List {
+            if let err = store.errorMessage, store.items.isEmpty {
+                Text(err).font(.caption).foregroundColor(.red)
+            }
+            ForEach(store.items) { notice in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        if notice.isRead == false {
+                            Circle().fill(Color.red).frame(width: 8, height: 8)
+                        }
+                        Text(notice.title ?? "通知")
+                            .font(.headline)
+                            .lineLimit(1)
+                    }
+                    if let content = notice.content, !content.isEmpty {
+                        Text(content)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(3)
+                    }
+                    if let created = notice.createdAt, !created.isEmpty {
+                        Text(created)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(.vertical, 3)
+            }
+            if store.isLoading { ProgressView() }
+        }
+        .navigationTitle("站內通知")
+        .liquidGlassList()
+        .overlay {
+            if store.items.isEmpty && !store.isLoading && store.errorMessage == nil {
+                ContentUnavailableView("暫無通知", systemImage: "bell.slash", description: Text("站內消息會出現在這裡"))
+            }
+        }
+        .task { await store.refresh() }
+        .refreshable { await store.refresh() }
+    }
+}
