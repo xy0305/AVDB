@@ -177,3 +177,72 @@ final class DailyDrawViewModel: ObservableObject {
         return (day % 12) + 1
     }
 }
+
+/// Build 356 (official 1.9.39): 「手氣不錯」 — one random group of
+/// movies drawn from the recommend + latest pools; one tap (or pull)
+/// swaps in a fresh group. Reuses the same pools as the home rails and
+/// the daily draw; no new endpoint.
+struct LuckyMoviesView: View {
+    @StateObject private var vm = LuckyMoviesViewModel()
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if vm.isLoading && vm.movies.isEmpty {
+                    ProgressView()
+                        .padding(.top, 40)
+                } else if vm.movies.isEmpty {
+                    Text("暫時抽不到影片，點下方按鈕重試")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 40)
+                } else {
+                    MoviePosterGrid(movies: vm.movies)
+                }
+                Button {
+                    GlassHaptic.tap()
+                    Task { await vm.shuffle() }
+                } label: {
+                    Label("換一組", systemImage: "dice.fill")
+                        .font(.headline)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(vm.isLoading)
+                .padding(.bottom, 24)
+            }
+        }
+        .navigationTitle("手氣不錯")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if vm.movies.isEmpty { await vm.shuffle() } }
+        .refreshable { await vm.shuffle() }
+    }
+}
+
+@MainActor
+final class LuckyMoviesViewModel: ObservableObject {
+    @Published var movies: [Movie] = []
+    @Published var isLoading = false
+
+    private var round = 0
+
+    /// Each shuffle walks one page deeper into both pools and re-draws,
+    /// so consecutive groups are not the same nine posters reshuffled.
+    func shuffle() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        round += 1
+        var pool: [Movie] = []
+        if let recommended = try? await JavDBSDK.shared.recommendMovies(page: round) {
+            pool += recommended
+        }
+        if let latest = try? await JavDBSDK.shared.latestMovies(page: round, limit: 24) {
+            pool += latest
+        }
+        var seen = Set<String>()
+        pool = pool.filter { seen.insert($0.id).inserted }
+        movies = Array(pool.shuffled().prefix(9))
+    }
+}

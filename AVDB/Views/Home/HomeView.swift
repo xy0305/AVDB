@@ -38,6 +38,7 @@ struct HomeView: View {
     @State private var goMakers = false
     @State private var goDirectors = false
     @State private var goDailyDraw = false
+    @State private var goLucky = false
     @State private var goWatchLater = false
     @State private var goUpdates = false
     @State private var goChallenge = false
@@ -49,7 +50,7 @@ struct HomeView: View {
     /// Home root is on screen (nothing pushed from it).
     private var atRoot: Bool {
         openMovie == nil && ![goSearch, goRankings, goHot, goLatest, goMagnets, goArticles, goReviews,
-                              goSeries, goMakers, goDirectors, goDailyDraw, goWatchLater, goUpdates,
+                              goSeries, goMakers, goDirectors, goDailyDraw, goLucky, goWatchLater, goUpdates,
                               goChallenge, goPast, goFollowManage, goFollowing].contains(true)
     }
 
@@ -104,6 +105,9 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $goDailyDraw) {
                 DailyDrawView()
+            }
+            .navigationDestination(isPresented: $goLucky) {
+                LuckyMoviesView()
             }
             .navigationDestination(isPresented: $goWatchLater) { WatchLaterView() }
             .navigationDestination(isPresented: $goUpdates) { UpdateNoticesView() }
@@ -275,6 +279,7 @@ struct HomeView: View {
                 quickAction("新作提醒", "bell.fill", m) { goUpdates = true }
                 quickAction("三連挑戰", "rectangle.stack.fill", m) { goChallenge = true }
                 quickAction("每日抽簽", "sparkles", m) { goDailyDraw = true }
+                quickAction("手氣不錯", "dice.fill", m) { goLucky = true }
                 quickAction("看熱播", "play.rectangle.fill", m) { goHot = true }
                 quickAction("AV資訊", "newspaper.fill", m) { goArticles = true }
                 quickAction("看短評", "text.bubble.fill", m) { goReviews = true }
