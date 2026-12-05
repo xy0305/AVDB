@@ -593,3 +593,213 @@ struct NotificationsView: View {
         .refreshable { await store.refresh() }
     }
 }
+
+// MARK: - 我的反馈（Build 356）
+
+/// Build 356 (official 1.9.39): feedback home — submit through the
+/// long-existing POST /api/v1/users/feedback (previously without any
+/// UI), and browse the account's own feedback threads from
+/// GET /api/v1/feedbacks (live-verified to exist, login-gated; payload
+/// shape verified on device). Reply submission inside a thread follows
+/// the inferred REST contract documented on JavDBSDK.replyFeedback.
+struct FeedbackView: View {
+    @State private var threads: [FeedbackThread] = []
+    @State private var isLoading = true
+    @State private var loadError: String?
+    @State private var draft = ""
+    @State private var isSending = false
+    @State private var sendMessage: String?
+
+    var body: some View {
+        List {
+            Section {
+                TextEditor(text: $draft)
+                    .frame(minHeight: 90)
+                    .accessibilityIdentifier("feedback-draft")
+                Button {
+                    Task { await submit() }
+                } label: {
+                    HStack {
+                        Text("提交反饋")
+                        if isSending { ProgressView().controlSize(.small) }
+                    }
+                }
+                .disabled(isSending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let sendMessage {
+                    Text(sendMessage).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("提交反饋")
+            } footer: {
+                Text("反饋會送到 JavDB 客服；客服回覆後會出現在下方「我的反饋」裡。")
+            }
+
+            Section("我的反饋") {
+                if isLoading && threads.isEmpty {
+                    ProgressView()
+                } else if let loadError, threads.isEmpty {
+                    Text(loadError).font(.caption).foregroundColor(.red)
+                } else if threads.isEmpty {
+                    Text("暫無反饋記錄").foregroundStyle(.secondary)
+                }
+                ForEach(threads) { thread in
+                    NavigationLink {
+                        FeedbackDetailView(thread: thread)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(thread.content ?? "")
+                                .font(.subheadline)
+                                .lineLimit(2)
+                            HStack(spacing: 8) {
+                                if let created = thread.createdAt, !created.isEmpty {
+                                    Text(created).font(.caption2).foregroundStyle(.tertiary)
+                                }
+                                if let status = thread.status, !status.isEmpty {
+                                    Text(status).font(.caption2).foregroundStyle(.secondary)
+                                }
+                                if let count = thread.replies?.count, count > 0 {
+                                    Text("\(count) 則往來").font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+        }
+        .navigationTitle("我的反饋")
+        .liquidGlassList()
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            threads = try await JavDBSDK.shared.myFeedbacks()
+            loadError = nil
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    private func submit() async {
+        let content = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !content.isEmpty, !isSending else { return }
+        isSending = true
+        defer { isSending = false }
+        do {
+            if try await JavDBSDK.shared.submitFeedback(content: content) {
+                draft = ""
+                sendMessage = "已提交，客服回覆會出現在下方列表。"
+                await load()
+            } else {
+                sendMessage = "提交未成功，請稍後重試。"
+            }
+        } catch {
+            sendMessage = error.localizedDescription
+        }
+    }
+}
+
+/// Build 356: one feedback thread — the original message, the
+/// back-and-forth with support (image attachments render when the
+/// payload carries them), and a reply box on the inferred contract.
+struct FeedbackDetailView: View {
+    let thread: FeedbackThread
+    @State private var detail: FeedbackThread?
+    @State private var replyDraft = ""
+    @State private var isSending = false
+    @State private var sendMessage: String?
+
+    private var shown: FeedbackThread { detail ?? thread }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(thread.content ?? "")
+                        .font(.body)
+                    if let created = thread.createdAt, !created.isEmpty {
+                        Text(created).font(.caption2).foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(.vertical, 2)
+            } header: {
+                Text("我的反饋")
+            }
+
+            if let replies = shown.replies, !replies.isEmpty {
+                Section("客服往來") {
+                    ForEach(replies) { reply in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 6) {
+                                Text(reply.isStaff == true ? "客服" : "我")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(reply.isStaff == true ? Color.accentColor : .secondary)
+                                if let created = reply.createdAt, !created.isEmpty {
+                                    Text(created).font(.caption2).foregroundStyle(.tertiary)
+                                }
+                            }
+                            if let content = reply.content, !content.isEmpty {
+                                Text(content).font(.subheadline)
+                            }
+                            if let image = reply.imageURL, !image.isEmpty {
+                                JavDBImage(url: image)
+                                    .frame(maxWidth: 220, maxHeight: 220)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+
+            Section {
+                TextEditor(text: $replyDraft)
+                    .frame(minHeight: 70)
+                    .accessibilityIdentifier("feedback-reply-draft")
+                Button {
+                    Task { await sendReply() }
+                } label: {
+                    HStack {
+                        Text("回覆")
+                        if isSending { ProgressView().controlSize(.small) }
+                    }
+                }
+                .disabled(isSending || replyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let sendMessage {
+                    Text(sendMessage).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("繼續回覆")
+            } footer: {
+                Text("圖片附件的發送方式待接口確認後補上；已收到的附圖會直接顯示在往來記錄裡。")
+            }
+        }
+        .navigationTitle("反饋詳情")
+        .liquidGlassList()
+        .task {
+            detail = try? await JavDBSDK.shared.feedbackDetail(thread.id)
+        }
+    }
+
+    private func sendReply() async {
+        let content = replyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !content.isEmpty, !isSending else { return }
+        isSending = true
+        defer { isSending = false }
+        do {
+            if try await JavDBSDK.shared.replyFeedback(thread.id, content: content) {
+                replyDraft = ""
+                sendMessage = "已送出。"
+                detail = try? await JavDBSDK.shared.feedbackDetail(thread.id)
+            } else {
+                sendMessage = "回覆未成功，請稍後重試。"
+            }
+        } catch {
+            sendMessage = error.localizedDescription
+        }
+    }
+}

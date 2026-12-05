@@ -158,6 +158,11 @@ struct UserView: View {
                         } label: {
                             Label("近期瀏覽", systemImage: "clock")
                         }
+                        NavigationLink {
+                            FeedbackView()
+                        } label: {
+                            Label("我的反饋", systemImage: "text.bubble")
+                        }
                     }
 
                     Section("会员") {
