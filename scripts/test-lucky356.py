@@ -24,4 +24,10 @@ assert 'JavDBSDK.shared.latestMovies(page: round, limit: 24)' in draw
 assert 'pool.shuffled().prefix(9)' in draw
 assert 'Label("換一組", systemImage: "dice.fill")' in draw
 
+import plistlib
+_pl = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
+_pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
+assert _pl['CFBundleVersion'] == '356' and _pl['CFBundleShortVersionString'] == '1.0.2'
+assert _pbx.count('CURRENT_PROJECT_VERSION = 356;') == 2 and _pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+
 print("PASS lucky 356 contract")
