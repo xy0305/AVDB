@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-6",
- "generated_at": "2026-12-05T19:12:25+00:00",
+ "generated_at": "2026-12-06T19:19:15+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -724,6 +724,27 @@
    "cover_hires_url": "http://163.47.40.207:8901/6dn19M.jpg",
    "release_date": "2026-10-10",
    "enriched_at": "2026-11-23T19:11:31+00:00"
+  },
+  {
+   "javdb_id": "6dnEwZ",
+   "code": "HEYZO3952",
+   "maker": "HEYZO",
+   "series": "美痴女",
+   "duration_min": 58,
+   "release_date": "2026-10-03",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:F5D38DFD7EE0E670553EFC4A503C207EB798E167&amp;dn=HEYZO-3952",
+     "size": "1.00GB",
+     "title": "HEYZO-3952"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:f0b42a36be83ff3ab3fa66435fbae6d1d9700346&amp;dn=HEYZO-3952",
+     "size": "2.57GB",
+     "title": "HEYZO-3952"
+    }
+   ],
+   "enriched_at": "2026-12-06T19:12:01+00:00"
   },
   {
    "javdb_id": "6dnPVa",

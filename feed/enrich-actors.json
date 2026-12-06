@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-05T19:11:56+00:00",
+ "generated_at": "2026-12-06T19:18:06+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1023,6 +1023,19 @@
   },
   {
    "javdb_id": null,
+   "name": "冨樫美緒",
+   "birthday": "2001-03-30",
+   "height_cm": 159,
+   "bust": 83,
+   "waist": 60,
+   "hip": 83,
+   "cup": "C",
+   "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/025/959205.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-06T19:13:52+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "冬愛ことね",
    "birthday": "1997-10-14",
    "height_cm": 147,
@@ -1296,6 +1309,19 @@
    "name": "友田真希",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/7-Madonna/%E5%8F%8B%E7%94%B0%E7%9C%9F%E5%B8%8C.jpg",
    "enriched_at": "2026-11-15T03:56:56+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "双葉みお",
+   "birthday": "1992-10-17",
+   "height_cm": 155,
+   "bust": 88,
+   "waist": 58,
+   "hip": 85,
+   "cup": "F",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/8-Warashi/AI-Fix-%E5%8F%8C%E8%91%89%E3%81%BF%E3%81%8A.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-06T19:14:23+00:00"
   },
   {
    "javdb_id": null,
@@ -3645,6 +3671,12 @@
   },
   {
    "javdb_id": null,
+   "name": "櫻木梨乃",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/8-Warashi/AI-Fix-%E6%AB%BB%E6%9C%A8%E6%A2%A8%E4%B9%83.jpg",
+   "enriched_at": "2026-12-06T19:15:38+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "武田怜香",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/v-Attackers/%E6%AD%A6%E7%94%B0%E6%80%9C%E9%A6%99.jpg",
    "enriched_at": "2026-11-15T19:22:00+00:00"
@@ -4193,6 +4225,12 @@
    "name": "白上咲花",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/7-S1/%E7%99%BD%E4%B8%8A%E5%92%B2%E8%8A%B1.jpg",
    "enriched_at": "2026-11-15T04:11:07+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "白咲碧",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/1-Diaz/%E6%B6%BC%E5%AE%AE%E7%90%B4%E9%9F%B3.jpg",
+   "enriched_at": "2026-12-06T19:16:47+00:00"
   },
   {
    "javdb_id": null,
