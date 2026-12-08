@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-07T19:11:42+00:00",
+ "generated_at": "2026-12-08T19:17:18+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -5933,6 +5933,19 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/6-Capsule/%E9%BB%92%E5%B7%9D%E4%B8%80%E8%8A%B1.jpg",
    "gender": "female",
    "enriched_at": "2026-11-17T19:25:37+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "黛カレン",
+   "birthday": "1991-01-01",
+   "height_cm": 162,
+   "bust": 98,
+   "waist": 58,
+   "hip": 87,
+   "cup": "G",
+   "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/700/108700.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-08T19:17:17+00:00"
   },
   {
    "javdb_id": null,

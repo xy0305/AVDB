@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-j",
- "generated_at": "2026-12-07T19:13:02+00:00",
+ "generated_at": "2026-12-08T19:18:01+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -778,6 +778,18 @@
    "cover_hires_url": "http://163.47.40.207:8901/J2WzAW.jpg",
    "release_date": "2023-05-05",
    "enriched_at": "2026-11-17T19:11:09+00:00"
+  },
+  {
+   "javdb_id": "J2pBd",
+   "code": "TEK077",
+   "plot": "グラビア界の救世主、四天王とも言われ週刊誌の表紙、TOPグラビアを飾っている今が旬の『たかしょー』が奇跡の限定MUTEKIデビュー！水着の向こう側のパーフェクトボディが見れるのはもちろんのこと、ディープキス、クンニ、フェラ、美乳Gカップ揉みまくり揺れまくりでハメちゃってます！顔よし、体よし、感度良し！まさにAV業界の救世主！こんな時代が来るなんて、長生きしててよかった〜（関係者談）",
+   "plot_source": "dmm",
+   "maker": "MUTEKI",
+   "duration_min": 118,
+   "score": 4.3,
+   "score_source": "dmm",
+   "release_date": "2016-05-01",
+   "enriched_at": "2026-12-08T19:11:54+00:00"
   }
  ]
 }

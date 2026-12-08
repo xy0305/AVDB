@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-e",
- "generated_at": "2026-12-07T19:13:02+00:00",
+ "generated_at": "2026-12-08T19:18:01+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1438,6 +1438,36 @@
    "cover_hires_url": "http://163.47.40.207:8901/e8xMNp.jpg",
    "release_date": "2026-10-11",
    "enriched_at": "2026-11-23T19:11:31+00:00"
+  },
+  {
+   "javdb_id": "e8xNxp",
+   "code": "HEYZO3953",
+   "maker": "HEYZO",
+   "duration_min": 58,
+   "release_date": "2026-10-04",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:3D6E77E3C84ABB6C0C3BCECDAF5783A65465D1C0&amp;dn=HEYZO-3953",
+     "size": "587.07MB",
+     "title": "HEYZO-3953"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:0E753080F650E3B6B0C8E15F57452FCE078D2F30&amp;dn=%E7%AC%AC%E4%B8%80%E6%9C%83%E6%89%80%E6%96%B0%E7%89%87%40SIS001%40HEYZO-3953",
+     "size": "2.56GB",
+     "title": "第一會所新片@SIS001@HEYZO-3953"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:649146B21D654FA97535928BF260A00FC6A1767D&amp;dn=HEYZO-3953",
+     "size": "2.55GB",
+     "title": "HEYZO-3953"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:7C7FC6B9094E0CFC6797DCA792373958D5C6D474&amp;dn=HEYZO-3953",
+     "size": "760.32MB",
+     "title": "HEYZO-3953"
+    }
+   ],
+   "enriched_at": "2026-12-08T19:11:27+00:00"
   },
   {
    "javdb_id": "e8xgAz",
