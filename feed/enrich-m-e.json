@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-e",
- "generated_at": "2026-12-09T19:12:17+00:00",
+ "generated_at": "2026-12-10T19:23:05+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1444,6 +1444,7 @@
    "code": "HEYZO3953",
    "maker": "HEYZO",
    "duration_min": 58,
+   "cover_hires_url": "http://163.47.40.207:8901/e8xNxp.jpg",
    "release_date": "2026-10-04",
    "magnets": [
     {

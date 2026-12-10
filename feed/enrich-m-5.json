@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-5",
- "generated_at": "2026-12-09T19:12:17+00:00",
+ "generated_at": "2026-12-10T19:23:05+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -87,6 +87,20 @@
    "cover_hires_url": "http://163.47.40.207:8901/5EZM6D.jpg",
    "release_date": "2023-07-28",
    "enriched_at": "2026-11-20T19:11:31+00:00"
+  },
+  {
+   "javdb_id": "5J9N7",
+   "code": "TEK097",
+   "plot": "【MUTEKI 10周年Special企画】AV史上、最高双璧2大芸能人、夢の初共演！無敵のふたりが帰ってきたぁぁーー！超最高級ソープランド芸能人ハーレム2輪車、パイズリ＆フェラで抜きまくりー、玩具イカセ＆跨がりW手コキ、ナイトプールで逆ナンパそのまま激突きピストン大乱交、芸能人姉妹と奇跡のサンドイッチ逆3P体験、etc…超濃厚な抜きまくり全7コーナー！最初で最後、奇跡の贅沢共演。",
+   "plot_source": "dmm",
+   "maker": "MUTEKI",
+   "duration_min": 239,
+   "score": 3.76,
+   "score_source": "dmm",
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/FzQHHREAnsNhBdbgWEisQaybmaBXNBtnNpb4BxqjEeck4HaKvDeU4w8qX9Z_X/tek00097_dmb_w.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/5J9N7.jpg",
+   "release_date": "2018-12-01",
+   "enriched_at": "2026-12-10T19:11:45+00:00"
   },
   {
    "javdb_id": "5J9a",

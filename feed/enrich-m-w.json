@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-w",
- "generated_at": "2026-12-09T19:12:17+00:00",
+ "generated_at": "2026-12-10T19:23:05+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -360,6 +360,7 @@
    "maker": "HEYZO",
    "series": "HEYZO",
    "duration_min": 60,
+   "cover_hires_url": "http://163.47.40.207:8901/WdVQZ.jpg",
    "release_date": "2015-01-17",
    "magnets": [
     {
@@ -872,6 +873,7 @@
    "code": "HEYZO3941",
    "maker": "HEYZO",
    "duration_min": 61,
+   "cover_hires_url": "http://163.47.40.207:8901/WwW22p.jpg",
    "release_date": "2026-09-21",
    "magnets": [
     {

@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-0",
- "generated_at": "2026-12-09T19:12:17+00:00",
+ "generated_at": "2026-12-10T19:23:05+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1926,6 +1926,7 @@
    "director": "麒麟",
    "maker": "FALENO",
    "duration_min": 109,
+   "cover_hires_url": "http://163.47.40.207:8901/0exvxX.jpg",
    "release_date": "2026-12-03",
    "magnets": [
     {
@@ -1982,6 +1983,7 @@
    "maker": "HEYZO",
    "series": "HEYZO",
    "duration_min": 60,
+   "cover_hires_url": "http://163.47.40.207:8901/0kd2E.jpg",
    "release_date": "2013-09-21",
    "magnets": [
     {

@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-7",
- "generated_at": "2026-12-09T19:12:17+00:00",
+ "generated_at": "2026-12-10T19:23:05+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -820,6 +820,7 @@
     "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/tanf00046/tanf00046jp-11.jpg"
    ],
    "trailer_url": "https://tencc3001.dmm.co.jp/pv/C3cRNx5Ur0XBM0wSU19rE23mJPHNuqmZwuwAMsJIeWHnzPImiBRljQNiPtAU/tanf0464k.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/7ynDkJ.jpg",
    "release_date": "2026-11-06",
    "enriched_at": "2026-12-08T19:11:54+00:00"
   },
