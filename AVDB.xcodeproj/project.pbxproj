@@ -96,6 +96,7 @@
 		B00BB00CDE000D10DE000002 /* DownloadLinkDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00BB00CDE000D10DE000001 /* DownloadLinkDetector.swift */; };
 		BC9852482E251643D9E18203 /* ListsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90AF03F73ECC44EEA75E592E /* ListsView.swift */; };
 		BOOKFLIP0000000000000001 /* GlassBookFlipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BOOKFLIP0000000000000002 /* GlassBookFlipView.swift */; };
+		ANN0UNCE0000000000000001 /* AnnouncementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ANN0UNCE0000000000000002 /* AnnouncementView.swift */; };
 		CC6826C1B66D7480C17F874F /* AVDBApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380FFE9F6E4CF01F277CD7BD /* AVDBApp.swift */; };
 		CD4B023BF921455BB4C3DBFE /* ActorsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D572673D778F3E7517667BA4 /* ActorsView.swift */; };
 		CF3F7E8D6C65083DAE58F921 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8A6DDD7AACE6897F060AED /* LoginView.swift */; };
@@ -140,6 +141,7 @@
 		FOLLOWTAG001E253E75F82001 /* FollowingTagsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FOLLOWTAG001E253E75F82002 /* FollowingTagsView.swift */; };
 		FOLLTAGS0000000000000001 /* FollowingTagsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FOLLTAGS0000000000000002 /* FollowingTagsStore.swift */; };
 		GLASSUI0000000000000001 /* GlassUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = GLASSUI0000000000000002 /* GlassUI.swift */; };
+		SHARECARD00000000000001 /* ShareCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SHARECARD00000000000002 /* ShareCardView.swift */; };
 		LIBFEAT00000000000000001 /* LibraryFeaturesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIBFEAT00000000000000002 /* LibraryFeaturesView.swift */; };
 /* End PBXBuildFile section */
 
@@ -234,6 +236,7 @@
 		BB59A308766B79E1C4EB955B /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		HERO32800000000000001F /* HeroSwipePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeroSwipePolicy.swift; sourceTree = "<group>"; };
 		BOOKFLIP0000000000000002 /* GlassBookFlipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassBookFlipView.swift; sourceTree = "<group>"; };
+		ANN0UNCE0000000000000002 /* AnnouncementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementView.swift; sourceTree = "<group>"; };
 		D18300000000000000000001 /* DetailPosterPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPosterPolicy.swift; sourceTree = "<group>"; };
 		D18300000000000000000002 /* DetailPosterCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPosterCache.swift; sourceTree = "<group>"; };
 		D18300000000000000000003 /* DetailPosterResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPosterResolver.swift; sourceTree = "<group>"; };
@@ -275,6 +278,7 @@
 		FOLLOWTAG001E253E75F82002 /* FollowingTagsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingTagsView.swift; sourceTree = "<group>"; };
 		FOLLTAGS0000000000000002 /* FollowingTagsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingTagsStore.swift; sourceTree = "<group>"; };
 		GLASSUI0000000000000002 /* GlassUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassUI.swift; sourceTree = "<group>"; };
+		SHARECARD00000000000002 /* ShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCardView.swift; sourceTree = "<group>"; };
 		LIBFEAT00000000000000002 /* LibraryFeaturesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFeaturesView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -556,7 +560,9 @@
 				4FD2D4F5DD8440D59ECADE97 /* MovieGridView.swift */,
 				A115C11E7A7B115C11E7A104 /* JAVDBUI.swift */,
 				GLASSUI0000000000000002 /* GlassUI.swift */,
+				SHARECARD00000000000002 /* ShareCardView.swift */,
 				BOOKFLIP0000000000000002 /* GlassBookFlipView.swift */,
+				ANN0UNCE0000000000000002 /* AnnouncementView.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -783,7 +789,9 @@
 				A115C11E7A7B115C11E7A003 /* JSONFlex.swift in Sources */,
 				A115C11E7A7B115C11E7A004 /* JAVDBUI.swift in Sources */,
 				GLASSUI0000000000000001 /* GlassUI.swift in Sources */,
+				SHARECARD00000000000001 /* ShareCardView.swift in Sources */,
 				BOOKFLIP0000000000000001 /* GlassBookFlipView.swift in Sources */,
+				ANN0UNCE0000000000000001 /* AnnouncementView.swift in Sources */,
 				A115C11E7A7B115C11E7A005 /* RankingsView.swift in Sources */,
 				A115C11E7A7B115C11E7A006 /* CategoriesView.swift in Sources */,
 				A115C11E7A7B115C11E7A007 /* Pan115PlayerView.swift in Sources */,
@@ -807,7 +815,7 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 358;
+				CURRENT_PROJECT_VERSION = 359;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AVDB/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -830,7 +838,7 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 358;
+				CURRENT_PROJECT_VERSION = 359;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AVDB/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

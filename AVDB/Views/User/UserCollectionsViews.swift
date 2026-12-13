@@ -48,7 +48,7 @@ struct MyListsView: View {
                 }
                 .pressableGlass(scale: 0.98)
             } else {
-                NavigationLink { ListDetailView(listID: list.id, title: list.displayName) } label: {
+                NavigationLink { ListDetailView(listID: list.id, title: list.displayName, isMine: true) } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "bookmark")
                             .foregroundStyle(Color.accentColor)

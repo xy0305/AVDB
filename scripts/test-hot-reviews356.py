@@ -15,21 +15,21 @@ r = Path(__file__).resolve().parents[1]
 
 sdk = (r/'AVDB/Services/JavDBSDK.swift').read_text()
 assert 'public enum HotReviewsPeriod: String, CaseIterable, Identifiable' in sdk
-assert 'public func hotReviews(period: HotReviewsPeriod = .week) async throws -> [Review]' in sdk
-assert '"/api/v1/reviews/hotly", query: ["period": period.rawValue]' in sdk
+assert 'public func hotReviews(period: HotReviewsPeriod = .week, page: Int = 1, limit: Int = 20) async throws -> [Review]' in sdk  # Build 359 paging
+assert '"/api/v1/reviews/hotly"' in sdk and '"period": period.rawValue' in sdk and '"page": "\\(page)"' in sdk
 assert 'case .weekly: return "上週熱評"' in sdk
 assert 'case .monthly: return "上月熱評"' in sdk
 
 home = (r/'AVDB/Views/Home/HomeView.swift').read_text()
 assert '@State private var period: HotReviewsPeriod = .week' in home
 assert 'hot-reviews-period-picker' in home
-assert 'JavDBSDK.shared.hotReviews(period: period)' in home
+assert 'hotReviews(period:' in home
 assert 'hotReviews()) ?? []' not in home
 
 import plistlib
 _pl = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 _pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert _pl['CFBundleVersion'] == '358' and _pl['CFBundleShortVersionString'] == '1.0.2'
-assert _pbx.count('CURRENT_PROJECT_VERSION = 358;') == 2 and _pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert _pl['CFBundleVersion'] == '359' and _pl['CFBundleShortVersionString'] == '1.0.2'
+assert _pbx.count('CURRENT_PROJECT_VERSION = 359;') == 2 and _pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 print("PASS hot-reviews 356 contract")

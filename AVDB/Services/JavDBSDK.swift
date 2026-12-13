@@ -91,6 +91,54 @@ public enum HotReviewsPeriod: String, CaseIterable, Identifiable {
     }
 }
 
+/// 关于页单条网址（/api/v1/about 分组数组元素 {name,meta,url}）
+public struct AboutLink: Decodable, Identifiable {
+    public let name: String?
+    public let meta: String?
+    public let url: String?
+
+    public var id: String { url ?? name ?? "" }
+
+    public init(name: String? = nil, meta: String? = nil, url: String? = nil) {
+        self.name = name
+        self.meta = meta
+        self.url = url
+    }
+
+    enum CodingKeys: String, CodingKey { case name, meta, url }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try? c.decode(String.self, forKey: .name)
+        meta = try? c.decode(String.self, forKey: .meta)
+        url = try? c.decode(String.self, forKey: .url)
+    }
+}
+
+/// 关于页内容：分组网址为主，plainText 为旧 {content} 形态兜底。
+public struct AboutContent: Decodable {
+    public let groups: [[AboutLink]]
+    public let plainText: String?
+
+    public init(groups: [[AboutLink]], plainText: String?) {
+        self.groups = groups
+        self.plainText = plainText
+    }
+
+    enum CodingKeys: String, CodingKey { case content }
+
+    public init(from decoder: Decoder) throws {
+        if let groups = try? [[AboutLink]](from: decoder) {
+            self.groups = groups
+            self.plainText = nil
+            return
+        }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.groups = []
+        self.plainText = try? c.decode(String.self, forKey: .content)
+    }
+}
+
 /// JAVDB SDK
 @MainActor
 public final class JavDBSDK {
@@ -1010,9 +1058,12 @@ public final class JavDBSDK {
     /// all = all-time; unknown values fall back to week. The old
     /// parameterless call therefore always failed and the page silently
     /// showed nothing (the Build 341/342 `try? ?? []` swallow).
-    public func hotReviews(period: HotReviewsPeriod = .week) async throws -> [Review] {
+    /// page/limit 实测 2026-12-13 生效（period=week&page=2&limit=5
+    /// 返回第二页 5 条，review 带 movie{id,number,title,thumb_url}）。
+    public func hotReviews(period: HotReviewsPeriod = .week, page: Int = 1, limit: Int = 20) async throws -> [Review] {
         let resp: JavDBResponse<ReviewListData> = try await client.get(
-            "/api/v1/reviews/hotly", query: ["period": period.rawValue])
+            "/api/v1/reviews/hotly",
+            query: ["period": period.rawValue, "page": "\(page)", "limit": "\(limit)"])
         guard resp.isSuccess else {
             throw JavDBError.apiError(action: resp.action, message: resp.message)
         }
@@ -1028,12 +1079,52 @@ public final class JavDBSDK {
 
     // MARK: - 登录 / 用户
 
+    /// 登录验证码（POST /api/v1/auth/captcha，空 form；GET 是 404，必须 POST）。
+    /// 2026-12-13 探针连测三次：返回 {captcha_type:"image", captcha_key:"32位",
+    /// image:"base64 GIF 200x70", expires_in:300}。验证码一次性，登录失败须换新。
+    public func fetchCaptcha() async throws -> (key: String, imageData: Data, expiresIn: Int) {
+        struct CaptchaData: Decodable {
+            let captchaType: String?
+            let captchaKey: String?
+            let image: String?
+            let expiresIn: Int?
+
+            enum CodingKeys: String, CodingKey {
+                case image
+                case captchaType = "captcha_type"
+                case captchaKey = "captcha_key"
+                case expiresIn = "expires_in"
+            }
+        }
+        let resp: JavDBResponse<CaptchaData> = try await client.post("/api/v1/auth/captcha", form: [:])
+        guard resp.isSuccess, let data = resp.data,
+              let key = data.captchaKey, !key.isEmpty,
+              let image = data.image,
+              let imageData = Data(base64Encoded: image, options: .ignoreUnknownCharacters),
+              !imageData.isEmpty else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message ?? "验证码获取失败")
+        }
+        return (key: key, imageData: imageData, expiresIn: data.expiresIn ?? 300)
+    }
+
     /// 登录（POST /api/v1/sessions）
-    public func login(username: String, password: String) async throws -> User {
+    /// 2026-12-13 探针实证：form 必须带 captcha + captcha_key，否则返回
+    /// action=UpgradeRequired「请更新 App 到最新版本后再试」（与 app_version_number
+    /// 无关，保持 1.9.28 不动）；验证码错返回 action=InvalidCaptcha
+    /// 「验证码错误，请重新输入」；正确才进凭据校验。旧签名以默认参数保留兼容，
+    /// 但无验证码的调用会被服务端拒绝，实际登录必须先 fetchCaptcha。
+    public func login(
+        username: String,
+        password: String,
+        captcha: String = "",
+        captchaKey: String = ""
+    ) async throws -> User {
         let deviceUUID = UUID().uuidString
         let form: [String: String] = [
             "username": username,
             "password": password,
+            "captcha": captcha,
+            "captcha_key": captchaKey,
             "device_uuid": deviceUUID,
             "device_name": "AVDB",
             "device_model": "iPhone",
@@ -1105,6 +1196,24 @@ public final class JavDBSDK {
         let movies = resp.data?.movies ?? []
         rememberMovies(movies)
         return movies
+    }
+
+    /// 批量移除最近浏览（POST /api/v1/users/batch_remove_recent_viewed）。
+    /// 端点存在已实证（匿名请求返回 JWTVerificationError）；
+    /// ⚠️ 字段名未实证（需登录态才能验）：按官方命名习惯用 movie_ids（逗号分隔字符串），
+    /// 装机验收时若失败，优先核对字段名/分隔格式（如 ids、movie_id、JSON 数组）。
+    @discardableResult
+    public func batchRemoveRecentViewed(ids: [String]) async throws -> Bool {
+        guard !ids.isEmpty else { return true }
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/users/batch_remove_recent_viewed",
+            form: ["movie_ids": ids.joined(separator: ",")],
+            useToken: true
+        )
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
     }
 
     /// 收藏的演员/番号/导演/片商/系列/片单（GET /api/v1/users/collected_*）
@@ -1270,10 +1379,13 @@ public final class JavDBSDK {
     }
 
     /// 关于（GET /api/v1/about）
-    public func about() async throws -> String? {
-        struct AboutData: Decodable { let content: String? }
-        let resp: JavDBResponse<AboutData> = try await client.get("/api/v1/about")
-        return resp.data?.content
+    /// 实测 2026-12-13：data 为分组数组 [[{name,meta,url}...]...]
+    /// （组0 官网/永久/App安装，组1 其他可用网址1-7，组2 Telegram），
+    /// 旧 {content} 解码恒失败、关于页一直空白。保留 content 纯文本
+    /// 形态作兜底，两种 data 形状都收。
+    public func about() async throws -> AboutContent {
+        let resp: JavDBResponse<AboutContent> = try await client.get("/api/v1/about")
+        return resp.data ?? AboutContent(groups: [], plainText: nil)
     }
 
     /// 帮助（GET /api/v1/helps）

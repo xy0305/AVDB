@@ -12,6 +12,7 @@ struct UserView: View {
     @ObservedObject private var pan115 = Pan115Settings.shared
     @ObservedObject private var notifications = NotificationsStore.shared
     @State private var showLogin = false
+    @AppStorage(TitleTranslator.storageKey) private var titleTranslator = TitleTranslator.google.rawValue
 
     var body: some View {
         NavigationStack {
@@ -308,6 +309,14 @@ struct UserView: View {
                         }
                     }
                     .accessibilityIdentifier("xai-settings-entry")
+                    Picker(selection: $titleTranslator) {
+                        ForEach(TitleTranslator.allCases) { source in
+                            Text(source.title).tag(source.rawValue)
+                        }
+                    } label: {
+                        Label("标题翻译源", systemImage: "character.book.closed")
+                    }
+                    .accessibilityIdentifier("title-translator-setting")
                 }
 
                 Section("关于") {
@@ -572,9 +581,102 @@ struct RecentViewedView: View {
         if page > 1 { return [] }
         return try await JavDBSDK.shared.recentViewed()
     }
+    @State private var isSelecting = false
+    @State private var selectedIDs: Set<String> = []
+    @State private var showRemoveConfirm = false
+    @State private var isRemoving = false
+    @State private var resultMessage: String?
 
     var body: some View {
-        MovieGridView(title: "近期瀏覽", viewModel: vm)
+        Group {
+            if isSelecting {
+                ScrollView {
+                    SelectableMovieGrid(
+                        movies: vm.movies,
+                        selectedIDs: selectedIDs,
+                        onToggle: { movie in
+                            if selectedIDs.contains(movie.id) {
+                                selectedIDs.remove(movie.id)
+                            } else {
+                                selectedIDs.insert(movie.id)
+                            }
+                        }
+                    )
+                    if vm.isLoading { ProgressView().padding() }
+                }
+                .liquidGlassPage()
+                .navigationTitle("已选 \(selectedIDs.count) 部")
+                .navigationBarTitleDisplayMode(.inline)
+            } else {
+                MovieGridView(title: "近期瀏覽", viewModel: vm)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSelecting {
+                    HStack(spacing: 16) {
+                        Button("取消") {
+                            isSelecting = false
+                            selectedIDs = []
+                        }
+                        .disabled(isRemoving)
+                        Button(role: .destructive) {
+                            showRemoveConfirm = true
+                        } label: {
+                            if isRemoving {
+                                ProgressView()
+                            } else {
+                                Text("移除(\(selectedIDs.count))")
+                            }
+                        }
+                        .disabled(selectedIDs.isEmpty || isRemoving)
+                    }
+                } else {
+                    Button("编辑") {
+                        GlassHaptic.tap()
+                        isSelecting = true
+                    }
+                    .disabled(vm.movies.isEmpty)
+                }
+            }
+        }
+        .confirmationDialog(
+            "从近期浏览中移除已选的 \(selectedIDs.count) 部影片？",
+            isPresented: $showRemoveConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("移除", role: .destructive) {
+                Task { await batchRemove() }
+            }
+            Button("取消", role: .cancel) {}
+        }
+        .alert("提示", isPresented: Binding(
+            get: { resultMessage != nil },
+            set: { if !$0 { resultMessage = nil } }
+        )) {
+            Button("確定", role: .cancel) {}
+        } message: {
+            Text(resultMessage ?? "")
+        }
+    }
+
+    /// 调批量移除接口（字段名未实证，见 JavDBSDK.batchRemoveRecentViewed 注释）；
+    /// 成功后本地即时移除，失败保留勾选并提示。
+    private func batchRemove() async {
+        guard !isRemoving, !selectedIDs.isEmpty else { return }
+        isRemoving = true
+        defer { isRemoving = false }
+        // 按当前列表顺序提交，避免 Set 迭代顺序不稳定。
+        let targets = vm.movies.map(\.id).filter { selectedIDs.contains($0) }
+        do {
+            _ = try await JavDBSDK.shared.batchRemoveRecentViewed(ids: targets)
+            vm.movies.removeAll { selectedIDs.contains($0.id) }
+            isSelecting = false
+            selectedIDs = []
+            resultMessage = "已移除 \(targets.count) 部影片"
+        } catch {
+            resultMessage = "移除失败：\(error.localizedDescription)"
+        }
     }
 }
 
@@ -678,30 +780,104 @@ final class WalletViewModel: ObservableObject {
     }
 }
 
-/// 关于
+/// 关于：/api/v1/about 分组网址列表（实测组0 官网/永久/App安装、
+/// 组1 其他可用网址、组2 Telegram），点开浏览器；纯文本形态作兜底。
 struct AboutView: View {
-    @State private var content: String?
+    @State private var content: AboutContent?
+    @State private var loading = true
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("AVDB")
-                    .font(.largeTitle.bold())
-                Text("JAVDB 第三方客户端")
-                    .foregroundColor(.secondary)
-                if let content = content {
-                    Text(content)
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("AVDB")
+                        .font(.largeTitle.bold())
+                    Text("JAVDB 第三方客户端")
+                        .foregroundColor(.secondary)
+                }
+
+                if loading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                } else if let content, !content.groups.isEmpty {
+                    ForEach(Array(content.groups.enumerated()), id: \.offset) { index, group in
+                        if !group.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(groupTitle(index))
+                                    .font(.headline)
+                                ForEach(group) { link in
+                                    linkRow(link)
+                                }
+                            }
+                        }
+                    }
+                } else if let plainText = content?.plainText, !plainText.isEmpty {
+                    Text(plainText)
                         .font(.subheadline)
-                        .padding(.top)
+                        .textSelection(.enabled)
+                } else {
+                    Text("暂无可用网址，稍后再试。")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle("关于")
         .liquidGlassPage()
         .task {
             content = try? await JavDBSDK.shared.about()
+            loading = false
         }
+    }
+
+    /// 接口不带组名，按实测顺序命名；多出的组给通用名。
+    private func groupTitle(_ index: Int) -> String {
+        switch index {
+        case 0: return "官方网址"
+        case 1: return "其他可用网址"
+        case 2: return "Telegram"
+        default: return "网址 \(index + 1)"
+        }
+    }
+
+    private func linkRow(_ link: AboutLink) -> some View {
+        Button {
+            if let raw = link.url, let url = URL(string: raw) { openURL(url) }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(link.name ?? link.url ?? "网址")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                    if let meta = link.meta, !meta.isEmpty {
+                        Text(meta)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    if let url = link.url, !url.isEmpty {
+                        Text(url)
+                            .font(.caption)
+                            .foregroundStyle(.blue)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right.square")
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .disabled(link.url == nil)
     }
 }
 

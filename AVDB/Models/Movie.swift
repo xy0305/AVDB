@@ -1088,6 +1088,28 @@ public struct MovieList: Decodable, Identifiable, Hashable {
     }
 }
 
+/// 影评里带回的影片摘要（hotly 实测返回 movie{id,number,title,thumb_url}），
+/// 供短评分享卡片在没有影片上下文时取番号/标题/封面。
+public struct ReviewMovieSummary: Decodable, Hashable {
+    public let id: String?
+    public let number: String?
+    public let title: String?
+    public let thumbURL: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, number, title
+        case thumbURL = "thumb_url"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = JSONFlex.string(c, .id)
+        number = try? c.decode(String.self, forKey: .number)
+        title = try? c.decode(String.self, forKey: .title)
+        thumbURL = try? c.decode(String.self, forKey: .thumbURL)
+    }
+}
+
 /// 影评
 public struct Review: Decodable, Identifiable, Hashable {
     public let id: String?
@@ -1101,6 +1123,10 @@ public struct Review: Decodable, Identifiable, Hashable {
     public let isLiked: Bool?
     public let status: String?
     public let statusTitle: String?
+    /// 分享卡片用：接口带回的影片摘要（详情页内短评可借当前影片上下文，此字段可空）。
+    public let movie: ReviewMovieSummary?
+    /// 分享卡片用：评论者看过部数（顶层 watched_count 或嵌套 user.watched_count）。
+    public let userWatchedCount: Int?
 
     public var identifier: String { stableReviewID }
     public var stableReviewID: String {
@@ -1122,6 +1148,20 @@ public struct Review: Decodable, Identifiable, Hashable {
         case liked
         case username
         case statusTitle = "status_title"
+        case movie, user
+        case watchedCount = "watched_count"
+        case userWatchedCount = "user_watched_count"
+    }
+
+    private struct ReviewUserRef: Decodable {
+        let watchedCount: Int?
+        enum CodingKeys: String, CodingKey {
+            case watchedCount = "watched_count"
+        }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            watchedCount = JSONFlex.int(c, .watchedCount)
+        }
     }
 
     public init(from decoder: Decoder) throws {
@@ -1138,6 +1178,10 @@ public struct Review: Decodable, Identifiable, Hashable {
         isLiked = JSONFlex.bool(c, .isLiked) ?? JSONFlex.bool(c, .liked)
         status = try? c.decode(String.self, forKey: .status)
         statusTitle = try? c.decode(String.self, forKey: .statusTitle)
+        movie = try? c.decode(ReviewMovieSummary.self, forKey: .movie)
+        userWatchedCount = JSONFlex.int(c, .userWatchedCount)
+            ?? JSONFlex.int(c, .watchedCount)
+            ?? (try? c.decode(ReviewUserRef.self, forKey: .user))?.watchedCount
     }
 }
 

@@ -9,21 +9,21 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '358' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 358;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '359' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 359;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 assert 'HeroCoverResolver.swift' in pbx and 'HERO32600000000000001B' in pbx
 
 # Release wiring.
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 358' in wf and 'feat/home-hero-hq-326' in wf
+assert 'Home HQ posters App 359' in wf and 'feat/home-hero-hq-326' in wf
 assert 'python3 scripts/test-home-hero-hq326.py' in wf and 'test-home-immersive325.py' not in wf
-assert 'scripts/package-lut358.py' in wf and 'AVDB-358-release' in wf and 'AVDB-325-' not in wf
-assert 'AVDB-358-home-screenshots' in wf and 'test326HomeHeroHQScreenshots' in wf
+assert 'scripts/package-lut359.py' in wf and 'AVDB-359-release' in wf and 'AVDB-325-' not in wf
+assert 'AVDB-359-home-screenshots' in wf and 'test326HomeHeroHQScreenshots' in wf
 assert 'home-hero-hq-screenshots' in wf
 assert 'llama|SherpaOnnxC' in wf  # screenshot job still drops device-only xcframeworks
 assert not (r/'scripts/test-home-immersive325.py').exists() and not (r/'scripts/package-lut325.py').exists()
-pkg = (r/'scripts/package-lut358.py').read_text()
-assert "=='358'" in pkg and "MinimumOSVersion']=='17.0'" in pkg and 'AVDB-unsigned-1.0.2-358-scorerange.ipa' in pkg
+pkg = (r/'scripts/package-lut359.py').read_text()
+assert "=='359'" in pkg and "MinimumOSVersion']=='17.0'" in pkg and 'AVDB-unsigned-1.0.2-359-official1944.ipa' in pkg
 doc = (r/'Build326-HomeHeroHQ.md').read_text()
 assert 'Muse' in doc and 'Kai' in doc and '326' in doc
 
@@ -155,7 +155,7 @@ assert 'HomeAmbientBackground(ambient: ambient' in view
 assert 'static let accent = Color(red: 1.0, green: 138.0 / 255.0, blue: 61.0 / 255.0)' in home
 assert 'shortcutRow' not in home
 qa = view.split('private func quickActionRow')[1].split('// MARK: Rails')[0]
-assert qa.count('quickAction("') == 13
+assert qa.count('quickAction("') == 14  # Build 359 adds 公告
 assert 'MoviePosterGrid(' not in view
 assert 'usable / 3' in metrics  # 329: 3-column grid card width
 sb = home.split('private struct HomeSearchButton: View {')[1].split('private struct HomeTopScrim')[0]

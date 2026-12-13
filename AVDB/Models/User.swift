@@ -92,28 +92,83 @@ public struct StartupData: Codable {
             self.ad = ad
         }
     }
+    /// startup 的 settings 字典（实测 2026-12-13：键为全大写）。
+    /// NOTICE 为公告正文（可含 HTML 链接），UPDATE_DESCRIPTION 为
+    /// 官方版本更新说明全文，VERSION 形如 "1.9.44|1"。
+    public struct Settings: Codable {
+        public let updateDescription: String?
+        public let notice: String?
+        public let version: String?
+        public let installationURL: String?
+        public let testflightURL: String?
+        public let agentGroup: String?
+
+        public init(updateDescription: String? = nil, notice: String? = nil,
+                    version: String? = nil, installationURL: String? = nil,
+                    testflightURL: String? = nil, agentGroup: String? = nil) {
+            self.updateDescription = updateDescription
+            self.notice = notice
+            self.version = version
+            self.installationURL = installationURL
+            self.testflightURL = testflightURL
+            self.agentGroup = agentGroup
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case updateDescription = "UPDATE_DESCRIPTION"
+            case notice = "NOTICE"
+            case version = "VERSION"
+            case installationURL = "INSTALLATION_URL"
+            case testflightURL = "TESTFLIGHT_URL"
+            case agentGroup = "AGENT_GROUP"
+        }
+
+        /// 单字段类型漂移不能拖垮整包，逐字段容错。
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            updateDescription = try? c.decode(String.self, forKey: .updateDescription)
+            notice = try? c.decode(String.self, forKey: .notice)
+            version = try? c.decode(String.self, forKey: .version)
+            installationURL = try? c.decode(String.self, forKey: .installationURL)
+            testflightURL = try? c.decode(String.self, forKey: .testflightURL)
+            agentGroup = try? c.decode(String.self, forKey: .agentGroup)
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encodeIfPresent(updateDescription, forKey: .updateDescription)
+            try c.encodeIfPresent(notice, forKey: .notice)
+            try c.encodeIfPresent(version, forKey: .version)
+            try c.encodeIfPresent(installationURL, forKey: .installationURL)
+            try c.encodeIfPresent(testflightURL, forKey: .testflightURL)
+            try c.encodeIfPresent(agentGroup, forKey: .agentGroup)
+        }
+    }
     public let splashAd: SplashAd?
     public let user: User?
     public let backupDomainsData: String?
     public let recentKeywords: [String]?
     public let recentMagnetKeywords: [String]?
+    public let settings: Settings?
 
     public init(
         splashAd: SplashAd? = nil,
         user: User? = nil,
         backupDomainsData: String? = nil,
         recentKeywords: [String]? = nil,
-        recentMagnetKeywords: [String]? = nil
+        recentMagnetKeywords: [String]? = nil,
+        settings: Settings? = nil
     ) {
         self.splashAd = splashAd
         self.user = user
         self.backupDomainsData = backupDomainsData
         self.recentKeywords = recentKeywords
         self.recentMagnetKeywords = recentMagnetKeywords
+        self.settings = settings
     }
 
     enum CodingKeys: String, CodingKey {
-        case user
+        case user, settings
         case splashAd = "splash_ad"
         case backupDomainsData = "backup_domains_data"
         case recentKeywords = "recent_keywords"
@@ -128,6 +183,7 @@ public struct StartupData: Codable {
         backupDomainsData = try? c.decode(String.self, forKey: .backupDomainsData)
         recentKeywords = try? c.decode([String].self, forKey: .recentKeywords)
         recentMagnetKeywords = try? c.decode([String].self, forKey: .recentMagnetKeywords)
+        settings = try? c.decode(Settings.self, forKey: .settings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -137,6 +193,7 @@ public struct StartupData: Codable {
         try c.encodeIfPresent(backupDomainsData, forKey: .backupDomainsData)
         try c.encodeIfPresent(recentKeywords, forKey: .recentKeywords)
         try c.encodeIfPresent(recentMagnetKeywords, forKey: .recentMagnetKeywords)
+        try c.encodeIfPresent(settings, forKey: .settings)
     }
 }
 

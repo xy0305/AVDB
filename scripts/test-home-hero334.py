@@ -12,20 +12,20 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '358' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 358;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '359' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 359;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 358' in wf and 'feat/home-hero-parity-334' in wf
+assert 'Home HQ posters App 359' in wf and 'feat/home-hero-parity-334' in wf
 assert 'feat/home-hero-detail-333' in wf and 'feat/home-hero-color-332' in wf
 assert wf.count('python3 scripts/test-home-hero334.py') == 2  # static job + release regressions
 assert 'python3 scripts/test-home-hero333.py' in wf
-assert 'scripts/package-lut358.py' in wf and 'AVDB-358-release' in wf and 'AVDB-333-release' not in wf
-pkg = (r/'scripts/package-lut358.py').read_text()
-assert "=='358'" in pkg and 'AVDB-unsigned-1.0.2-358-scorerange.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut359.py' in wf and 'AVDB-359-release' in wf and 'AVDB-333-release' not in wf
+pkg = (r/'scripts/package-lut359.py').read_text()
+assert "=='359'" in pkg and 'AVDB-unsigned-1.0.2-359-official1944.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 job = wf.split('  home-hero-334:')[1]
 assert '-only-testing:DetailPosterQualityTests/HomeHero334Tests' in job
-assert 'AVDB-358-home-hero-parity-tests' in job
+assert 'AVDB-359-home-hero-parity-tests' in job
 assert '  home-hero-333:' in wf and '  home-hero-332:' in wf
 
 doc = (r/'Build334-HomeHeroParity.md').read_text()

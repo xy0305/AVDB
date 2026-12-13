@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVKit
+import UIKit
 
 struct MovieDetailView: View {
     let movieID: String
@@ -257,7 +258,9 @@ struct MovieDetailView: View {
                     total: movie.commentsCount ?? 0,
                     panelHeight: $reviewPanelHeight,
                     vm: reviewsVM,
-                    availableHeight: max(280, layoutSize.height)
+                    availableHeight: max(280, layoutSize.height),
+                    shareMovie: movie,
+                    shareCover: posterArtwork?.image ?? activeTPDBArtwork?.image
                 )
                 .frame(height: reviewPanelHeight, alignment: .top)
                 .accessibilityIdentifier("detail-reviews-panel")
@@ -316,9 +319,13 @@ struct MovieDetailView: View {
     }
 
     private var detailChrome: some View {
-        HStack {
+        HStack(spacing: 10) {
             chromeButton("chevron.left") { dismiss() }
             Spacer(minLength: 0)
+            // 分享卡片入口：菜单含「生成卡片」，封面借详情已解析的 posterArtwork。
+            MovieShareCardMenuButton(movie: vm.movie,
+                                     cover: posterArtwork?.image ?? activeTPDBArtwork?.image,
+                                     landscape: usesLandscapeLayout)
             chromeButton("magnifyingglass") { showSearch = true }
         }
         .padding(.horizontal, 16)
@@ -470,7 +477,9 @@ struct MovieDetailView: View {
                         DetailReadableTitle(title: movie.displayTitle,
                                             identifier: art == nil ? "resolving-hero-title" : "portrait-hero-title",
                                             font: .system(size: portraitTitleSize * (AdaptiveLayout.isPad ? 1.24 : 1), weight: .bold),
-                                            collapsedLines: 2)
+                                            collapsedLines: 2,
+                                            showTranslate: TitleTranslator.needsTranslation(
+                                                title: movie.title ?? "", originTitle: movie.originTitle))
                             .shadow(color: .black.opacity(0.25), radius: 8)
                             .padding(.horizontal, 32)
                         // Build 351: the translated title rides under the
@@ -719,7 +728,9 @@ struct MovieDetailView: View {
         VStack(alignment: .leading, spacing: 22) {
             if showCoverTitle {
                 DetailReadableTitle(title: movie.displayTitle, identifier: "landscape-detail-title",
-                                    font: .system(size: 28, weight: .bold))
+                                    font: .system(size: 28, weight: .bold),
+                                    showTranslate: TitleTranslator.needsTranslation(
+                                        title: movie.title ?? "", originTitle: movie.originTitle))
                     .foregroundStyle(.white)
                 if vm.showingTranslation, let translated = vm.translatedTitle, !translated.isEmpty {
                     Text(translated)
@@ -1194,26 +1205,160 @@ struct MovieDetailView: View {
     }
 
     private func magnetsSection(_ movie: Movie) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GlassSectionHeader(
-                title: "磁力链接",
-                icon: "link",
-                badge: "\(movie.magnetsCount ?? 0)",
-                trailingTitle: nil
-            )
-            if vm.magnets.isEmpty && vm.loadingMagnets {
-                ProgressView()
-            } else {
-                ForEach(vm.magnets, id: \.stableID) { magnet in
-                    MagnetRow(magnet: magnet, movieID: movie.id, movieNumber: movie.displayNumber)
-                }
-            }
-            if let status = vm.externalStatus {
-                Text(status).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
+        MagnetSectionContent(
+            movie: movie,
+            magnets: vm.magnets,
+            loadingMagnets: vm.loadingMagnets,
+            externalStatus: vm.externalStatus
+        )
         .padding(.horizontal)
         .task(id: externalSettings.revision) { await vm.loadMagnets() }
+    }
+
+    /// 磁链排序方式（@AppStorage 记住选择）。
+    private enum MagnetSortOrder: String, CaseIterable, Identifiable {
+        case `default`
+        case dateDesc
+        case sizeDesc
+        case sizeAsc
+        case filesDesc
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .default: return "默认"
+            case .dateDesc: return "日期新→旧"
+            case .sizeDesc: return "大小大→小"
+            case .sizeAsc: return "大小小→大"
+            case .filesDesc: return "文件数多→少"
+            }
+        }
+    }
+
+    /// 磁力链接段内容：标题行带排序菜单，列表按所选方式排序（缺字段沉底、保持原序稳定）。
+    private struct MagnetSectionContent: View {
+        let movie: Movie
+        let magnets: [Magnet]
+        let loadingMagnets: Bool
+        let externalStatus: String?
+        @AppStorage("avdb.magnetSort") private var sortRaw = MagnetSortOrder.default.rawValue
+
+        private var sortOrder: MagnetSortOrder {
+            MagnetSortOrder(rawValue: sortRaw) ?? .default
+        }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    GlassSectionHeader(
+                        title: "磁力链接",
+                        icon: "link",
+                        badge: "\(movie.magnetsCount ?? 0)",
+                        trailingTitle: nil
+                    )
+                    Spacer()
+                    Menu {
+                        ForEach(MagnetSortOrder.allCases) { order in
+                            Button {
+                                sortRaw = order.rawValue
+                            } label: {
+                                if order == sortOrder {
+                                    Label(order.title, systemImage: "checkmark")
+                                } else {
+                                    Text(order.title)
+                                }
+                            }
+                        }
+                    } label: {
+                        Label(sortOrder.title, systemImage: "arrow.up.arrow.down")
+                            .font(.caption)
+                    }
+                    .disabled(magnets.count < 2)
+                }
+                if magnets.isEmpty && loadingMagnets {
+                    ProgressView()
+                } else {
+                    ForEach(sortedMagnets, id: \.stableID) { magnet in
+                        MagnetRow(magnet: magnet, movieID: movie.id, movieNumber: movie.displayNumber)
+                    }
+                }
+                if let status = externalStatus {
+                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+
+        private var sortedMagnets: [Magnet] {
+            guard sortOrder != .default else { return magnets }
+            // 带原始下标做稳定排序的 tiebreak；nil 键沉底。
+            return magnets.enumerated().sorted { lhs, rhs in
+                switch sortOrder {
+                case .default:
+                    return lhs.offset < rhs.offset
+                case .dateDesc:
+                    return Self.isBefore(
+                        key: Self.dateKey(lhs.element), other: Self.dateKey(rhs.element),
+                        offset: lhs.offset, otherOffset: rhs.offset, ascending: false)
+                case .sizeDesc:
+                    return Self.isBefore(
+                        key: Self.normalizedBytes(lhs.element), other: Self.normalizedBytes(rhs.element),
+                        offset: lhs.offset, otherOffset: rhs.offset, ascending: false)
+                case .sizeAsc:
+                    return Self.isBefore(
+                        key: Self.normalizedBytes(lhs.element), other: Self.normalizedBytes(rhs.element),
+                        offset: lhs.offset, otherOffset: rhs.offset, ascending: true)
+                case .filesDesc:
+                    return Self.isBefore(
+                        key: lhs.element.filesCount.map(Double.init),
+                        other: rhs.element.filesCount.map(Double.init),
+                        offset: lhs.offset, otherOffset: rhs.offset, ascending: false)
+                }
+            }.map(\.element)
+        }
+
+        /// nil 沉底；键相等时保持原始顺序。
+        private static func isBefore(
+            key: Double?, other: Double?,
+            offset: Int, otherOffset: Int, ascending: Bool
+        ) -> Bool {
+            switch (key, other) {
+            case (nil, nil):
+                return offset < otherOffset
+            case (nil, _):
+                return false
+            case (_, nil):
+                return true
+            case let (a?, b?):
+                if a == b { return offset < otherOffset }
+                return ascending ? a < b : a > b
+            }
+        }
+
+        /// size 单位不统一（见 Magnet.sizeText 注释：多为 MB、大值按字节），
+        /// 与 sizeText 同一阈值归一为字节再排：<100_000 按 MB，其余按字节。
+        private static func normalizedBytes(_ magnet: Magnet) -> Double? {
+            guard let size = magnet.size, size > 0 else { return nil }
+            return size < 100_000 ? Double(size) * 1_000_000 : Double(size)
+        }
+
+        /// createdAt 解析为时间戳；常见格式逐个试，解析不了返回 nil 沉底。
+        private static func dateKey(_ magnet: Magnet) -> Double? {
+            guard let raw = magnet.createdAt?.trimmingCharacters(in: .whitespaces),
+                  !raw.isEmpty else { return nil }
+            if let date = ISO8601DateFormatter().date(from: raw) {
+                return date.timeIntervalSince1970
+            }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd"] {
+                formatter.dateFormat = format
+                if let date = formatter.date(from: raw) {
+                    return date.timeIntervalSince1970
+                }
+            }
+            return nil
+        }
     }
 
     private func reviewsSection(_ movie: Movie) -> some View {
@@ -1240,7 +1385,9 @@ struct MovieDetailView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(vm.reviews.prefix(3)) { review in
-                    ReviewRow(review: review, movieID: movie.id)
+                    ReviewRow(review: review, movieID: movie.id,
+                              shareMovie: movie,
+                              shareCover: posterArtwork?.image ?? activeTPDBArtwork?.image)
                 }
             }
         }
@@ -1681,11 +1828,12 @@ final class MovieDetailViewModel: ObservableObject {
     }
 }
 
-/// 磁力行：点击推送到 115 离线；长按复制
+/// 磁力行：点击推送到 115 离线；长按菜单（推送115/复制磁链/使用PikPak打开）
 struct MagnetRow: View {
     let magnet: Magnet
     var movieID: String = ""
     var movieNumber: String = ""
+    @Environment(\.openURL) private var openURL
     @State private var pushing = false
     @State private var toast: String?
 
@@ -1706,6 +1854,12 @@ struct MagnetRow: View {
                     }
                     if magnet.hasCnsub == true {
                         Text("中字").font(.caption2).foregroundColor(.green)
+                    }
+                    if let filesCount = magnet.filesCount, filesCount > 0 {
+                        Text("\(filesCount) 个文件").font(.caption2).foregroundColor(.secondary)
+                    }
+                    if let createdAt = magnet.createdAt, !createdAt.isEmpty {
+                        Text(String(createdAt.prefix(10))).font(.caption2).foregroundColor(.secondary)
                     }
                     if let toast {
                         Text(toast)
@@ -1746,15 +1900,53 @@ struct MagnetRow: View {
             GlassHaptic.tap()
             Task { await pushTo115() }
         }
-        .onLongPressGesture {
-            GlassHaptic.success()
-            copyMagnet()
-            toast = "已复制"
+        // 长按菜单取代原长按复制：复制保留在菜单内，点按仍为推送115。
+        .contextMenu {
+            Button {
+                Task { await pushTo115() }
+            } label: {
+                Label("推送115", systemImage: "icloud.and.arrow.up")
+            }
+            .disabled(pushing)
+            Button {
+                GlassHaptic.success()
+                copyMagnet()
+                toast = "已复制"
+            } label: {
+                Label("复制磁链", systemImage: "doc.on.doc")
+            }
+            Button {
+                openPikPak()
+            } label: {
+                Label("使用PikPak打开", systemImage: "arrow.up.forward.app")
+            }
         }
     }
 
     private func copyMagnet() {
         UIPasteboard.general.string = magnetURL
+    }
+
+    private func openPikPak() {
+        // pikpak_url 为网页链接时直接打开；该字段有时装的是 magnet/ed2k 本体
+        // （见 Magnet.magnetURL），那种情况走下面的 add= 兜底。
+        if let raw = magnet.pikpakURL, !raw.isEmpty,
+           let url = URL(string: raw),
+           url.scheme == "http" || url.scheme == "https" {
+            openURL(url)
+            return
+        }
+        // ⚠️ 未实证：PikPak 网页版 add 参数格式未经登录/真机验证，装机验收。
+        guard let link = magnetURL,
+              let encoded = link.addingPercentEncoding(
+                withAllowedCharacters: CharacterSet.alphanumerics
+                    .union(CharacterSet(charactersIn: "-._~"))),
+              let url = URL(string: "https://mypikpak.com/drive/all?add=\(encoded)")
+        else {
+            toast = "无磁力链接"
+            return
+        }
+        openURL(url)
     }
 
     private func pushTo115() async {
@@ -1793,6 +1985,10 @@ struct MagnetRow: View {
 struct ReviewRow: View {
     let review: Review
     var movieID: String = ""
+    /// 短评分享卡片的影片上下文（详情页传入当前影片+封面；列表场景可空，
+    /// 卡片改用 review.movie 摘要）。
+    var shareMovie: Movie? = nil
+    var shareCover: UIImage? = nil
 
     @State private var linkStates: [String: LinkState] = [:]
     @State private var toast: String?
@@ -1866,6 +2062,9 @@ struct ReviewRow: View {
                         elevation: 0.3
                     )
                 }
+
+                // 短评分享卡片入口
+                ReviewShareCardButton(review: review, movie: shareMovie, cover: shareCover)
             }
 
             // 评论内容
@@ -2041,6 +2240,9 @@ struct DraggableReviewsPanel: View {
     @Binding var panelHeight: CGFloat
     @ObservedObject var vm: ReviewsListViewModel
     let availableHeight: CGFloat
+    /// 短评分享卡片的影片上下文（详情页传入）。
+    var shareMovie: Movie? = nil
+    var shareCover: UIImage? = nil
 
     private let collapsedHeight: CGFloat = 76
     private var maximumHeight: CGFloat {
@@ -2260,7 +2462,8 @@ struct DraggableReviewsPanel: View {
                         .padding(.vertical, 50)
                 }
                 ForEach(vm.reviews, id: \.stableReviewID) { review in
-                    ReviewRow(review: review, movieID: movieID)
+                    ReviewRow(review: review, movieID: movieID,
+                              shareMovie: shareMovie, shareCover: shareCover)
                         .padding(14)
                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .onAppear {
@@ -2640,18 +2843,88 @@ private struct DetailTitleHeights: PreferenceKey {
     }
 }
 
+/// 标题翻译源（设置「我的」里选，详情页标题后 [翻译] 按源拼网页链接）。
+/// 与 xAI 简介翻译互不影响：这个只开浏览器网页翻译。
+enum TitleTranslator: String, CaseIterable, Identifiable {
+    case google
+    case bing
+    case baidu
+
+    static let storageKey = "avdb.titleTranslator"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .google: return "Google"
+        case .bing: return "必应"
+        case .baidu: return "百度"
+        }
+    }
+
+    func url(for title: String) -> URL? {
+        // 只放行 ASCII 非保留字符，标题里的 & = # / 空格等一律编码，
+        // 否则会截断 text 参数或串进百度 hash 路由。
+        let allowed = CharacterSet(charactersIn:
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        let encoded = title.addingPercentEncoding(withAllowedCharacters: allowed) ?? title
+        switch self {
+        case .google:
+            return URL(string: "https://translate.google.com/translate?sl=auto&tl=zh-CN&text=\(encoded)")
+        case .bing:
+            return URL(string: "https://www.bing.com/translator?from=auto&to=zh-Hans&text=\(encoded)")
+        case .baidu:
+            return URL(string: "https://fanyi.baidu.com/#auto/zh/\(encoded)")
+        }
+    }
+
+    /// 无中文标题判定：title 与 origin_title 相同 = 未翻译的原题；
+    /// 含假名 = 日文原题；无汉字但有字母 = 英文等外文题。
+    /// 纯汉字（已译中文题）不显示 [翻译]。
+    static func needsTranslation(title: String, originTitle: String?) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if let origin = originTitle?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !origin.isEmpty, origin == trimmed {
+            return true
+        }
+        var hasKana = false
+        var hasHan = false
+        var hasLetter = false
+        for scalar in trimmed.unicodeScalars {
+            switch scalar.value {
+            case 0x3040...0x30FF, 0x31F0...0x31FF, 0xFF66...0xFF9D:
+                hasKana = true
+            case 0x3400...0x4DBF, 0x4E00...0x9FFF:
+                hasHan = true
+            default:
+                if CharacterSet.letters.contains(scalar) { hasLetter = true }
+            }
+        }
+        if hasKana { return true }
+        return !hasHan && hasLetter
+    }
+}
+
 private struct DetailReadableTitle: View {
     let title: String
     let identifier: String
     var font: Font = .title2.weight(.bold)
     var collapsedLines: Int = 3
+    /// 无中文标题时为 true，标题后显示 [翻译]。
+    var showTranslate = false
     @State private var expanded = false
     @State private var truncated = false
+    @Environment(\.openURL) private var openURL
+    @AppStorage(TitleTranslator.storageKey) private var translatorRaw = TitleTranslator.google.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            // 长按整段选字复制。展开/收起是标题下方独立按钮、无手势冲突，
+            // 故直接 textSelection，不必退到 contextMenu 复制。
             titleText.lineLimit(expanded ? nil : collapsedLines)
                 .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
                 .accessibilityIdentifier(identifier)
                 .background(alignment: .topLeading) {
                     VStack(spacing: 0) {
@@ -2665,16 +2938,36 @@ private struct DetailReadableTitle: View {
                             } }
                     }.hidden().accessibilityHidden(true).allowsHitTesting(false)
                 }
-            if truncated {
-                Button { expanded.toggle() } label: {
-                    Text(expanded ? "收起标题" : "展开全文")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+            if showTranslate || truncated {
+                HStack(spacing: 20) {
+                    if showTranslate {
+                        Button {
+                            let source = TitleTranslator(rawValue: translatorRaw) ?? .google
+                            if let url = source.url(for: title) { openURL(url) }
+                        } label: {
+                            Text("[翻译]")
+                                .font(.subheadline.weight(.semibold))
+                                .underline()
+                                .foregroundStyle(.white.opacity(0.9))
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("detail-title-translate")
+                    }
+                    if truncated {
+                        Button { expanded.toggle() } label: {
+                            Text(expanded ? "收起标题" : "展开全文")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("detail-title-toggle")
+                            .accessibilityValue(expanded ? "已展开" : "已收起")
+                    }
+                    Spacer(minLength: 0)
                 }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("detail-title-toggle")
-                    .accessibilityValue(expanded ? "已展开" : "已收起")
             }
         }
         .onPreferenceChange(DetailTitleHeights.self) { heights in

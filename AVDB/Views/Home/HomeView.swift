@@ -46,6 +46,13 @@ struct HomeView: View {
     @State private var goFollowManage = false
     @State private var goFollowing = false
     @State private var openMovie: Movie?
+    // 官方公告（startup settings）：启动弹窗 + 快捷行手动查看共用一份数据。
+    @State private var announcementSettings: StartupData.Settings?
+    @State private var showAnnouncementPopup = false
+    @State private var showAnnouncementPage = false
+    @State private var announcementChecked = false
+    @AppStorage(AnnouncementSnooze.untilKey) private var announcementSnoozeUntil: Double = 0
+    @AppStorage(AnnouncementSnooze.hashKey) private var announcementSnoozeHash = ""
 
     /// Home root is on screen (nothing pushed from it).
     private var atRoot: Bool {
@@ -59,6 +66,32 @@ struct HomeView: View {
         (selectedTab == nil || selectedTab == .home) && atRoot
     }
 
+    /// 启动时拉一次 startup settings.NOTICE 弹窗；本次运行只查一次，
+    /// 「知道了」不 snooze 时下次启动仍弹，snooze 且内容未变才静默。
+    private func checkAnnouncement() async {
+        guard !announcementChecked else { return }
+        announcementChecked = true
+        guard let settings = try? await JavDBSDK.shared.startup().settings else { return }
+        announcementSettings = settings
+        if AnnouncementSnooze.shouldShow(notice: settings.notice,
+                                         snoozeUntil: announcementSnoozeUntil,
+                                         snoozeHash: announcementSnoozeHash) {
+            showAnnouncementPopup = true
+        }
+    }
+
+    /// 快捷行「公告」：已有数据直接开，没有就现拉（失败也开页显示暂无）。
+    private func openAnnouncement() {
+        if announcementSettings != nil {
+            showAnnouncementPage = true
+            return
+        }
+        Task {
+            announcementSettings = try? await JavDBSDK.shared.startup().settings
+            showAnnouncementPage = true
+        }
+    }
+
     var body: some View {
         NavigationStack {
             GeometryReader { proxy in
@@ -69,7 +102,15 @@ struct HomeView: View {
             .task {
                 // Prefetch search suggestions on the home tab so opening search is cheap.
                 SearchSuggestStore.shared.prefetch()
+                // 公告检查与首页加载并行，不挡 rails。
+                Task { await checkAnnouncement() }
                 await vm.initialLoad()
+            }
+            .sheet(isPresented: $showAnnouncementPopup) {
+                AnnouncementView(settings: announcementSettings, showsSnoozeButton: true)
+            }
+            .sheet(isPresented: $showAnnouncementPage) {
+                AnnouncementView(settings: announcementSettings)
             }
             .navigationDestination(isPresented: $goSearch) {
                 SearchView()
@@ -282,6 +323,7 @@ struct HomeView: View {
                 quickAction("手氣不錯", "dice.fill", m) { goLucky = true }
                 quickAction("看熱播", "play.rectangle.fill", m) { goHot = true }
                 quickAction("AV資訊", "newspaper.fill", m) { goArticles = true }
+                quickAction("公告", "megaphone.fill", m) { openAnnouncement() }
                 quickAction("看短評", "text.bubble.fill", m) { goReviews = true }
                 quickAction("找磁鏈", "link", m) { goMagnets = true }
                 quickAction("系列", "square.stack.3d.up.fill", m) { goSeries = true }
@@ -2037,6 +2079,13 @@ struct HotReviewsView: View {
     /// Build 356: period tabs — 本週 / 上週熱評 / 上月熱評 / 全部,
     /// backed by the hotly endpoint's now-required period parameter.
     @State private var period: HotReviewsPeriod = .week
+    // 触底分页（hotly page/limit 实测 2026-12-13 生效）。
+    @State private var page = 1
+    @State private var hasMore = true
+    @State private var loadingMore = false
+    /// 切时段时递增，丢弃旧时段在途请求的结果。
+    @State private var generation = 0
+    private let pageLimit = 20
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2056,9 +2105,24 @@ struct HotReviewsView: View {
                 } else if let loadError, reviews.isEmpty {
                     EmptyStateView(text: loadError)
                 } else {
-                    List(reviews, id: \.stableReviewID) { review in
-                        ReviewRow(review: review)
+                    List {
+                        ForEach(reviews, id: \.stableReviewID) { review in
+                            ReviewRow(review: review)
+                                .listRowSeparator(.hidden)
+                                .onAppear {
+                                    if review.stableReviewID == reviews.last?.stableReviewID {
+                                        Task { await loadMore() }
+                                    }
+                                }
+                        }
+                        if loadingMore {
+                            HStack {
+                                Spacer()
+                                ProgressView()
+                                Spacer()
+                            }
                             .listRowSeparator(.hidden)
+                        }
                     }
                     .listStyle(.plain)
                 }
@@ -2068,19 +2132,49 @@ struct HotReviewsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .onChange(of: period) { _, _ in
+            generation += 1
+            page = 1
+            hasMore = true
+            reviews = []
             Task { await load() }
         }
     }
 
     private func load() async {
+        let gen = generation
+        let targetPeriod = period
         loading = true
         loadError = nil
-        defer { loading = false }
+        defer { if gen == generation { loading = false } }
         do {
-            reviews = try await JavDBSDK.shared.hotReviews(period: period)
+            let first = try await JavDBSDK.shared.hotReviews(period: targetPeriod,
+                                                             page: 1, limit: pageLimit)
+            guard gen == generation else { return }
+            reviews = first
+            page = 1
+            hasMore = first.count >= pageLimit
         } catch {
+            guard gen == generation else { return }
             loadError = error.localizedDescription
         }
+    }
+
+    private func loadMore() async {
+        guard hasMore, !loading, !loadingMore else { return }
+        let gen = generation
+        let targetPeriod = period
+        let nextPage = page + 1
+        loadingMore = true
+        defer { loadingMore = false }
+        guard let next = try? await JavDBSDK.shared.hotReviews(period: targetPeriod,
+                                                                page: nextPage, limit: pageLimit),
+              gen == generation else { return }
+        page = nextPage
+        let known = Set(reviews.map(\.stableReviewID))
+        let fresh = next.filter { !known.contains($0.stableReviewID) }
+        reviews.append(contentsOf: fresh)
+        // 整页重复或不足一页都视为到底，避免触底反复请求同一页。
+        hasMore = next.count >= pageLimit && !fresh.isEmpty
     }
 }
 
