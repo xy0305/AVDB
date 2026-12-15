@@ -545,6 +545,15 @@ struct MoviePosterGrid: View {
 
     @Environment(\.availableLayoutSize) private var layoutSize
     @State private var measuredWidth: CGFloat = 0
+    /// Build 361: 网格/堆叠查看方式，全局记忆，所有列表页共用。
+    @AppStorage(MovieListDisplayMode.storageKey) private var displayModeRaw = MovieListDisplayMode.grid.rawValue
+
+    private var displayMode: Binding<MovieListDisplayMode> {
+        Binding(
+            get: { MovieListDisplayMode(rawValue: displayModeRaw) ?? .grid },
+            set: { displayModeRaw = $0.rawValue }
+        )
+    }
 
     private var columnCount: Int {
         AdaptiveLayout.columnCount(width: measuredWidth > 0 ? measuredWidth : layoutSize.width, padding: AdaptiveLayout.gridPadding, spacing: 12)
@@ -555,6 +564,19 @@ struct MoviePosterGrid: View {
     }
 
     var body: some View {
+        VStack(spacing: 4) {
+            MovieDisplayModeBar(mode: displayMode)
+            if displayMode.wrappedValue == .stack {
+                MovieStackView(movies: movies, showRank: showRank, onAppearLast: onAppearLast) {
+                    displayMode.wrappedValue = .grid
+                }
+            } else {
+                posterGrid
+            }
+        }
+    }
+
+    private var posterGrid: some View {
         LazyVGrid(columns: columns, spacing: 16) {
             ForEach(Array(movies.enumerated()), id: \.element.id) { idx, movie in
                 // iPad regular width expands a NavigationLink's accessibility/hit

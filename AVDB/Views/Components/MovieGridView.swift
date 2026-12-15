@@ -11,32 +11,17 @@ struct MovieGridView: View {
     let title: String
     @ObservedObject var viewModel: MovieListViewModel
 
-    @Environment(\.availableLayoutSize) private var layoutSize
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12), count:
-            AdaptiveLayout.columnCount(width: layoutSize.width, padding: AdaptiveLayout.gridPadding))
-    }
-
     var body: some View {
         ScrollView {
             if viewModel.movies.isEmpty && viewModel.isLoading {
                 ProgressView()
                     .padding(.top, 50)
             }
-            LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(viewModel.movies) { movie in
-                    NavigationLink {
-                        MovieDetailView(movie: movie)
-                    } label: {
-                        MovieCoverCard(movie: movie)
-                    }
-                    .buttonStyle(.plain)
-                    .onAppear {
-                        viewModel.loadMoreIfNeeded(current: movie)
-                    }
-                }
-            }
-            .padding(.horizontal, AdaptiveLayout.gridPadding)
+            // Build 361: shared poster grid — 网格/堆叠 switching and
+            // pagination come from MoviePosterGrid like every other list.
+            MoviePosterGrid(movies: viewModel.movies, onAppearLast: { movie in
+                viewModel.loadMoreIfNeeded(current: movie)
+            })
             .frame(maxWidth: AdaptiveLayout.contentMaxWidth)
             .frame(maxWidth: .infinity)
 

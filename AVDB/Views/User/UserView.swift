@@ -319,6 +319,21 @@ struct UserView: View {
                     .accessibilityIdentifier("title-translator-setting")
                 }
 
+                Section("MCP") {
+                    NavigationLink {
+                        MCPSettingsView()
+                    } label: {
+                        HStack {
+                            Label("MCP 服务器", systemImage: "server.rack")
+                            Spacer()
+                            Text(MCPSettings.isEnabled ? "已开启" : "已关闭")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("mcp-settings-entry")
+                }
+
                 Section("关于") {
                     NavigationLink("关于 AVDB") {
                         AboutView()

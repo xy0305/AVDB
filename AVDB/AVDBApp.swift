@@ -48,8 +48,13 @@ struct AVDBApp: App {
                         if phase == .active {
                             appState.restoreLogin()
                             FollowUpdateChecker.shared.foregroundCheck()
+                            // Build 361: MCP server runs foreground-only.
+                            MCPServerStore.shared.resumeIfEnabled()
                         }
-                        if phase == .background, !FollowStore.shared.targets.isEmpty { FollowBackgroundRefresh.schedule() }
+                        if phase == .background {
+                            MCPServerStore.shared.suspendForBackground()
+                            if !FollowStore.shared.targets.isEmpty { FollowBackgroundRefresh.schedule() }
+                        }
                     }
                 // Build 356 (official 1.9.39 parity): privacy shield — while
                 // the scene is not active the app-switcher snapshot must show

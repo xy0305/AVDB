@@ -109,12 +109,12 @@ wf = (r/'.github/workflows/home-hq298.yml').read_text()
 assert wf.count('python3 scripts/test-enrichment351.py') == 5
 assert wf.count('python3 scripts/test-rankings-auth350.py') == 5
 assert '  enrichment-351:' in wf
-assert 'scripts/package-lut360.py' in wf and 'AVDB-360-release' in wf and 'AVDB-350-release' not in wf
-pkg = (r/'scripts/package-lut360.py').read_text()
-assert "=='360'" in pkg and 'AVDB-unsigned-1.0.2-360-apiv2.ipa' in pkg
+assert 'scripts/package-lut361.py' in wf and 'AVDB-361-release' in wf and 'AVDB-350-release' not in wf
+pkg = (r/'scripts/package-lut361.py').read_text()
+assert "=='361'" in pkg and 'AVDB-unsigned-1.0.2-361-mcp.ipa' in pkg
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
-assert plist['CFBundleVersion'] == '360'
-assert pbx.count('CURRENT_PROJECT_VERSION = 360;') == 2
+assert plist['CFBundleVersion'] == '361'
+assert pbx.count('CURRENT_PROJECT_VERSION = 361;') == 2
 doc = (r/'Build351-Enrichment.md').read_text()
 assert 'Muse' in doc and 'Kai' in doc and '351' in doc and 'unsigned' in doc
 print('PASS test-enrichment351: enrichment feed client + fill-empty movie/actor '

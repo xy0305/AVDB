@@ -8,8 +8,11 @@ for s in ['private var posterMovie: Movie? { posterSeed ?? vm.posterMovie ?? vm.
 # Poster and full metadata are independent SwiftUI tasks; no await vm.load in poster task.
 poster=view.split('.task(id: posterRequestKey)',1)[1].split('.safeAreaInset',1)[0]
 assert 'await vm.load()' not in poster
-for f in ['AVDB/Views/Components/JAVDBUI.swift','AVDB/Views/Components/MovieGridView.swift','AVDB/Views/Home/HomeView.swift']:
+for f in ['AVDB/Views/Components/JAVDBUI.swift','AVDB/Views/Home/HomeView.swift']:
     assert 'MovieDetailView(movie: movie)' in (root/f).read_text()
+# Build 361: MovieGridView delegates to the shared MoviePosterGrid
+# (detail navigation asserted above via JAVDBUI) for 网格/堆叠 switching.
+assert 'MoviePosterGrid(movies: viewModel.movies' in (root/'AVDB/Views/Components/MovieGridView.swift').read_text()
 core='\n'.join((root/'AVDB/Services'/f).read_text() for f in ['JavRankingCore.swift','TenhowPoster.swift','TenhowActorLinks.swift','DetailPosterPolicy.swift','DetailPosterCache.swift'])
 swift=r'''
 actor PhaseProbe {

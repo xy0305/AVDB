@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Build 361 gate: MCP server + card-stack list mode.
+
+MCP: AVDB is a read-only MCP server over Streamable HTTP (POST /mcp,
+JSON-RPC 2.0: initialize/ping/tools/list/tools/call), NWListener
+transport, OFF by default, foreground-only, Bearer token in Keychain,
+tools search_movies/get_movie_detail/list_favorites/latest_movies/
+rankings, magnet links never returned (count only).
+Stack: 网格/堆叠 toggle on the shared MoviePosterGrid (all lists),
+global mode memory, drag-to-flip stack with disc decoration, paging
+via the existing onAppearLast hook. Static contracts only; behaviour
+verified on device."""
+from pathlib import Path
+import plistlib
+
+r = Path(__file__).resolve().parents[1]
+plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
+pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
+assert plist['CFBundleVersion'] == '361' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert 'NSLocalNetworkUsageDescription' in plist
+assert pbx.count('CURRENT_PROJECT_VERSION = 361;') == 2
+for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
+    assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
+
+wf = (r / '.github/workflows/home-hq298.yml').read_text()
+assert 'Home HQ posters App 361' in wf
+assert 'scripts/package-lut361.py' in wf and 'AVDB-361-release' in wf
+assert '  mcp-361:' in wf and wf.count('python3 scripts/test-mcp361.py') >= 2
+pkg = (r / 'scripts/package-lut361.py').read_text()
+assert "=='361'" in pkg and 'AVDB-unsigned-1.0.2-361-mcp.ipa' in pkg
+
+# --- MCP server contracts ---
+server = (r / 'AVDB/Services/MCPServer.swift').read_text()
+for needle in ('NWListener', '"/mcp"', '"/health"', 'initialize', 'tools/list',
+               'tools/call', 'ping', 'protocolVersion', '2025-03-26',
+               'Authorization', 'Bearer', '401', 'kSecClassGenericPassword',
+               'SecRandomCopyBytes', 'defaultPort = 8765'):
+    assert needle in server, needle
+for tool in ('search_movies', 'get_movie_detail', 'list_favorites',
+             'latest_movies', 'rankings'):
+    assert f'"{tool}"' in server, tool
+assert 'inputSchema' in server and 'readOnlyHint' in server
+# Read-only: no write paths, no magnet link exposure.
+for banned in ('movieMagnets(', 'listMovieAction', 'setMovieReview',
+               'Pan115', 'magnetURL', '"magnet":'):
+    assert banned not in server, banned
+assert 'magnets_count' in server
+# Default off + foreground lifecycle.
+assert 'avdb.mcp.enabled' in server
+app = (r / 'AVDB/AVDBApp.swift').read_text()
+assert 'MCPServerStore.shared.resumeIfEnabled()' in app
+assert 'MCPServerStore.shared.suspendForBackground()' in app
+user = (r / 'AVDB/Views/User/UserView.swift').read_text()
+assert 'MCPSettingsView()' in user and 'mcp-settings-entry' in user
+settings = (r / 'AVDB/Views/User/MCPSettingsView.swift').read_text()
+for needle in ('启用 MCP 服务器', '重置令牌', 'endpointDescription', 'mcpServers'):
+    assert needle in settings, needle
+
+# --- Card-stack contracts ---
+stack = (r / 'AVDB/Views/Components/MovieStackView.swift').read_text()
+for needle in ('MovieListDisplayMode', 'avdb.movieList.displayMode',
+               'MovieDisplayModeBar', '上下滑动翻找影片', '打开列表',
+               '查看详情', 'DragGesture', 'discView', 'onAppearLast',
+               'MoviePosterImage', 'navigationDestination(item: $openMovie)'):
+    assert needle in stack, needle
+ui = (r / 'AVDB/Views/Components/JAVDBUI.swift').read_text()
+grid = ui.split('struct MoviePosterGrid: View', 1)[1].split('private struct PosterGridWidthKey', 1)[0]
+assert 'MovieDisplayModeBar(mode: displayMode)' in grid
+assert 'MovieStackView(movies: movies' in grid
+assert 'LazyVGrid(columns: columns, spacing: 16)' in grid  # grid mode intact
+movie_grid = (r / 'AVDB/Views/Components/MovieGridView.swift').read_text()
+assert 'MoviePosterGrid(movies: viewModel.movies' in movie_grid
+
+doc = (r / 'Build361-MCP.md').read_text()
+for needle in ('MCP', '堆叠', '只读', 'Bearer', '361'):
+    assert needle in doc, needle
+
+print('PASS mcp+stack 361 contract')
