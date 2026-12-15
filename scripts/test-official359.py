@@ -11,15 +11,15 @@ from pathlib import Path
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '361' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '362' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert plist.get('NSPhotoLibraryAddUsageDescription')
-assert pbx.count('CURRENT_PROJECT_VERSION = 361;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
-pkg = (r/'scripts/package-lut361.py').read_text()
-assert "=='361'" in pkg and 'AVDB-unsigned-1.0.2-361-mcp.ipa' in pkg
+assert pbx.count('CURRENT_PROJECT_VERSION = 362;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+pkg = (r/'scripts/package-lut362.py').read_text()
+assert "=='362'" in pkg and 'AVDB-unsigned-1.0.2-362-stackfix.ipa' in pkg
 assert not (r/'scripts/package-lut358.py').exists()
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 361' in wf
-assert 'scripts/package-lut361.py' in wf and 'AVDB-361-release' in wf
+assert 'Home HQ posters App 362' in wf
+assert 'scripts/package-lut362.py' in wf and 'AVDB-362-release' in wf
 assert 'AVDB-358-release' not in wf
 assert 'official-359:' in wf
 for g in ['test-captcha359.py', 'test-official359.py']:

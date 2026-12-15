@@ -18,17 +18,17 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '361' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 361;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '362' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 362;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 361' in wf and 'feat/rankings-auth-350' in wf
+assert 'Home HQ posters App 362' in wf and 'feat/rankings-auth-350' in wf
 assert 'feat/feed-prefill-349' in wf and 'feat/actor-grid-scroll-348' in wf
 assert wf.count('python3 scripts/test-rankings-auth350.py') == 5  # dedicated job + shared lists + release regressions
 assert wf.count('python3 scripts/test-feed-prefill349.py') == 5  # the 349 gate keeps its 5 run lines
-assert 'scripts/package-lut361.py' in wf and 'AVDB-361-release' in wf and 'AVDB-349-release' not in wf
-pkg = (r/'scripts/package-lut361.py').read_text()
-assert "=='361'" in pkg and 'AVDB-unsigned-1.0.2-361-mcp.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut362.py' in wf and 'AVDB-362-release' in wf and 'AVDB-349-release' not in wf
+pkg = (r/'scripts/package-lut362.py').read_text()
+assert "=='362'" in pkg and 'AVDB-unsigned-1.0.2-362-stackfix.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  rankings-auth-350:' in wf and '  feed-prefill-349:' in wf
 
 doc = (r/'Build350-RankingsAuth.md').read_text()

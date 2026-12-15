@@ -30,3 +30,15 @@ AVDB 当 MCP（Model Context Protocol）服务器，把只读影片资料暴露�
 - 已知限制：堆叠模式无长按快捷操作（现有网格亦无长按收藏菜单，未新增假功能）；空/加载/失败态沿用各列表现有呈现。
 
 装机验收：任一列表页顶部切「堆叠」→ 上下滑翻卡、计数变化 → 点卡进详情 → 滑到底自动加载下一页 → 「打开列表」回网格；换一个列表页模式保持。
+
+## Build 362 修复：堆叠上下滑不动
+
+根因：堆叠卡嵌在各列表外层纵向 ScrollView 内，361 用普通
+`.gesture(DragGesture(minimumDistance: 12))`，纵向拖拽被滚动手势
+截获，卡片不跟手、不翻页（用户装机实测）。
+
+修复（MovieStackView.swift）：改 `.highPriorityGesture` 优先于父级
+滚动；`.contentShape(Rectangle())` 整卡命中；DragGesture
+minimumDistance 0 按下即跟手，点击并入同一手势判定（小位移+短时
+进详情），去掉叠加的 onTapGesture；横向为主拖动不翻卡。卡外区域
+仍可滚动页面，未锁外层 ScrollView。分页 onAppearLast 不变。

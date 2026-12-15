@@ -95,8 +95,13 @@ struct MovieStackView: View {
                     stackCard(current, isCurrent: true)
                         .offset(y: dragOffset)
                         .rotationEffect(.degrees(Double(dragOffset) / 90))
-                        .gesture(dragGesture)
-                        .onTapGesture { openMovie = current }
+                        // Build 362: 堆叠卡嵌在各列表的外层纵向 ScrollView 里，
+                        // 普通 .gesture 的 DragGesture 会被滚动手势截获（361 实测
+                        // 上下滑不动）。highPriorityGesture 优先于父级滚动；
+                        // contentShape 让整卡（含碟片探出区）都是拖拽命中区。
+                        // 卡外区域仍可滚动页面，不锁外层 ScrollView。
+                        .contentShape(Rectangle())
+                        .highPriorityGesture(dragGesture)
                         .accessibilityIdentifier("movie-stack-card-\(current.id)")
                 }
                 .padding(.top, 8)
@@ -152,8 +157,12 @@ struct MovieStackView: View {
     }
 
     private var dragGesture: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // Build 362: minimumDistance 0 从按下就跟手；点击并入同一手势
+        // 判定（小位移+短时=点卡进详情），不再叠 onTapGesture 抢手势。
+        DragGesture(minimumDistance: 0)
             .onChanged { value in
+                // 横向为主的拖动不翻卡，避免误触。
+                guard abs(value.translation.height) >= abs(value.translation.width) else { return }
                 // 边界橡皮筋：首张下拉、末张上滑阻尼。
                 let raw = value.translation.height
                 if (index == 0 && raw > 0) || (index >= movies.count - 1 && raw < 0) {
@@ -163,6 +172,14 @@ struct MovieStackView: View {
                 }
             }
             .onEnded { value in
+                let translation = value.translation
+                // 点按：位移小且时长短 → 进详情。
+                if abs(translation.height) < 10, abs(translation.width) < 10,
+                   value.time.timeIntervalSince(value.startTime) < 0.4 {
+                    dragOffset = 0
+                    openMovie = current
+                    return
+                }
                 let predicted = value.predictedEndTranslation.height
                 withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
                     if predicted < -70, index < movies.count - 1 {
