@@ -182,9 +182,28 @@ public final class APIClient: @unchecked Sendable {
     }
 
     private func perform<T: Decodable>(request: URLRequest, useToken: Bool) async throws -> T {
+        try await perform(request: request, useToken: useToken, retried: false)
+    }
+
+    private func perform<T: Decodable>(request: URLRequest, useToken: Bool, retried: Bool) async throws -> T {
         var req = request
-        appendHeaders(to: &req, useToken: useToken)
+        await appendHeaders(to: &req, useToken: useToken)
         let (data, response) = try await session.data(for: req)
+
+        // ApiSignerV2: device expired / bad signature / clock skew -> fix once and resend.
+        if !retried, let envelope = try? decode(JavDBResponse<DeviceRegisterData>.self, from: data),
+           envelope.success == 0, let action = envelope.action {
+            if action == "ClockSkew" {
+                if let serverTime = envelope.data?.server_time {
+                    JavDBDeviceStore.shared.syncClock(serverTime: serverTime)
+                }
+                return try await perform(request: request, useToken: useToken, retried: true)
+            }
+            if action == "DeviceExpired" || action == "InvalidSignature" {
+                JavDBDeviceStore.shared.clear()
+                return try await perform(request: request, useToken: useToken, retried: true)
+            }
+        }
 
         if let http = response as? HTTPURLResponse {
             if http.statusCode == 401 || http.statusCode == 403 {
@@ -232,9 +251,8 @@ public final class APIClient: @unchecked Sendable {
         }
     }
 
-    private func appendHeaders(to request: inout URLRequest, useToken: Bool) {
+    private func appendHeaders(to request: inout URLRequest, useToken: Bool) async {
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        request.setValue(JavDBSignature.make(), forHTTPHeaderField: "jdsignature")
         request.setValue("zh-CN", forHTTPHeaderField: "accept-language")
         request.setValue("keep-alive", forHTTPHeaderField: "connection")
         if useToken {
@@ -245,6 +263,112 @@ public final class APIClient: @unchecked Sendable {
                 request.setValue("Bearer \(t)", forHTTPHeaderField: "authorization")
             }
         }
+        // ApiSignerV2 device signature; legacy jdsignature only if registration fails.
+        if let device = await ensureDevice(), let url = request.url {
+            let store = JavDBDeviceStore.shared
+            let ts = store.now()
+            let nonce = JavDBApiV2.makeNonce()
+            let canonical = JavDBApiV2.canonical(
+                method: request.httpMethod ?? "GET",
+                path: url.path,
+                query: url.query ?? "",
+                body: request.httpBody ?? Data(),
+                timestamp: ts, nonce: nonce, identity: device.id)
+            request.setValue(device.id, forHTTPHeaderField: "X-JD-Device")
+            request.setValue(String(ts), forHTTPHeaderField: "X-JD-Ts")
+            request.setValue(nonce, forHTTPHeaderField: "X-JD-Nonce")
+            request.setValue(JavDBApiV2.sign(key: Data(device.secret.utf8), canonical: canonical),
+                             forHTTPHeaderField: "X-JD-Sign")
+        } else {
+            request.setValue(JavDBSignature.make(), forHTTPHeaderField: "jdsignature")
+        }
+    }
+
+    // MARK: - ApiSignerV2 device registration
+
+    private struct DeviceRegisterData: Decodable {
+        let device_id: String?
+        let device_secret: String?
+        let server_time: Int?
+    }
+
+    private var deviceTask: Task<(id: String, secret: String)?, Never>?
+    private let deviceTaskLock = NSLock()
+    private var registerBackoffUntil: Date = .distantPast
+
+    private func ensureDevice() async -> (id: String, secret: String)? {
+        let store = JavDBDeviceStore.shared
+        if let id = store.deviceId, let secret = store.loadSecret(), !id.isEmpty, !secret.isEmpty {
+            return (id, secret)
+        }
+        deviceTaskLock.lock()
+        if Date() < registerBackoffUntil {
+            deviceTaskLock.unlock()
+            return nil
+        }
+        if let task = deviceTask {
+            deviceTaskLock.unlock()
+            return await task.value
+        }
+        let task = Task<(id: String, secret: String)?, Never> { [weak self] in
+            guard let self else { return nil }
+            let result = await self.registerDevice()
+            self.deviceTaskLock.lock()
+            self.deviceTask = nil
+            if result == nil, self.registerBackoffUntil < Date() {
+                self.registerBackoffUntil = Date().addingTimeInterval(60)
+            }
+            self.deviceTaskLock.unlock()
+            return result
+        }
+        deviceTask = task
+        deviceTaskLock.unlock()
+        return await task.value
+    }
+
+    private func registerDevice() async -> (id: String, secret: String)? {
+        let store = JavDBDeviceStore.shared
+        for attempt in 0..<2 {
+            let body = Data("{\"platform\":\"ios\",\"app_version\":\"official\",\"app_version_number\":\"\(JavDBConstants.appVersionNumber)\"}".utf8)
+            let ts = store.now()
+            let nonce = JavDBApiV2.makeNonce()
+            let canonical = JavDBApiV2.canonical(
+                method: "POST", path: "/api/v2/devices", query: "", body: body,
+                timestamp: ts, nonce: nonce, identity: JavDBConstants.apiV2KeyId)
+            guard let url = URL(string: JavDBConstants.baseURL + "/api/v2/devices") else { return nil }
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 10
+            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(JavDBConstants.apiV2KeyId, forHTTPHeaderField: "X-JD-Key")
+            request.setValue(String(ts), forHTTPHeaderField: "X-JD-Ts")
+            request.setValue(nonce, forHTTPHeaderField: "X-JD-Nonce")
+            request.setValue(JavDBApiV2.sign(key: JavDBApiV2.appKey(), canonical: canonical),
+                             forHTTPHeaderField: "X-JD-Sign")
+            request.httpBody = body
+            guard let (data, _) = try? await session.data(for: request),
+                  let envelope = try? decode(JavDBResponse<DeviceRegisterData>.self, from: data)
+            else { return nil }
+            if let serverTime = envelope.data?.server_time {
+                store.syncClock(serverTime: serverTime)
+            }
+            if envelope.success == 1, let id = envelope.data?.device_id,
+               let secret = envelope.data?.device_secret,
+               store.save(deviceId: id, secret: secret) {
+                return (id, secret)
+            }
+            if envelope.action == "ClockSkew", attempt == 0 {
+                continue
+            }
+            if envelope.action == "InvalidAppKey" {
+                deviceTaskLock.lock()
+                registerBackoffUntil = Date().addingTimeInterval(1800)
+                deviceTaskLock.unlock()
+            }
+            return nil
+        }
+        return nil
     }
 }
 

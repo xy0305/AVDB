@@ -22,8 +22,8 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '359' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 359;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '360' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 360;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 sig = (r/'AVDB/Networking/JavDBSignature.swift').read_text()
 assert 'public static let imageCDNHost = "tp.mllsh.com"' in sig
@@ -52,13 +52,13 @@ for stub in ['scripts/test-front-posters.py', 'scripts/test-javbus-posters.py',
     text = (r/stub).read_text()
     assert 'tp.mllsh.com' in text and 'legacyImageCDNHost' in text, stub
 
-pkg = (r/'scripts/package-lut359.py').read_text()
-assert "=='359'" in pkg and 'AVDB-unsigned-1.0.2-359-official1944.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+pkg = (r/'scripts/package-lut360.py').read_text()
+assert "=='360'" in pkg and 'AVDB-unsigned-1.0.2-360-apiv2.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'name: Home HQ posters App 359' in wf
-assert 'AVDB-359-release' in wf and 'AVDB-352-release' not in wf
+assert 'name: Home HQ posters App 360' in wf
+assert 'AVDB-360-release' in wf and 'AVDB-352-release' not in wf
 assert 'python3 scripts/test-imgcdn355.py' in wf
-assert 'python3 scripts/package-lut359.py' in wf
+assert 'python3 scripts/package-lut360.py' in wf
 
 print("PASS imgcdn 355 contract")

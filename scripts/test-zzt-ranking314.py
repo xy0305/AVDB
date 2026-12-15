@@ -5,7 +5,7 @@ import json, plistlib, re
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '359' and pbx.count('CURRENT_PROJECT_VERSION = 359;') == 2
+assert plist['CFBundleVersion'] == '360' and pbx.count('CURRENT_PROJECT_VERSION = 360;') == 2
 data = json.loads((r/'AVDB/Resources/ZhongZhiTongMonthly.json').read_text())
 months = [m['month'] for m in data['months']]
 assert months == sorted(months, reverse=True) and len(set(months)) == len(months)
