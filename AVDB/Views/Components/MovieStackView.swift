@@ -2,8 +2,9 @@
 //  MovieStackView.swift
 //  AVDB
 //
-//  Build 361: 「卡片堆叠」查看方式。大封面卡居中、右侧碟片探出、
-//  后续卡片在下方错位堆叠，上下滑动逐张翻。所有影片列表共用
+//  Build 361: 「卡片堆叠」查看方式；Build 363 按真机反馈重做视觉：
+//  无底部按钮、无装饰盘，点卡进详情；后续卡在下方逐级露出
+//  明显的部分框，上一张在上方露小边，上下滑动逐张翻。所有影片列表共用
 //  MoviePosterGrid / MovieGridView 时自动获得网格/堆叠切换，
 //  模式全局记忆。只渲染当前与邻近几张，滑近末尾复用现有分页。
 //
@@ -35,104 +36,71 @@ enum MovieListDisplayMode: String, CaseIterable {
 struct MovieDisplayModeBar: View {
     @Binding var mode: MovieListDisplayMode
 
-    var body: some View {
-        HStack(spacing: 8) {
-            Spacer()
-            ForEach(MovieListDisplayMode.allCases, id: \.self) { candidate in
-                Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
-                        mode = candidate
-                    }
-                } label: {
-                    Label(candidate.title, systemImage: candidate.icon)
-                        .font(.caption.weight(mode == candidate ? .semibold : .regular))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(
-                            mode == candidate ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.08),
-                            in: Capsule(style: .continuous)
-                        )
-                        .foregroundStyle(mode == candidate ? Color.accentColor : Color.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("movie-display-mode-\(candidate.rawValue)")
-            }
-        }
-        .padding(.horizontal, AdaptiveLayout.gridPadding)
-        .padding(.vertical, 4)
+    // Build 363 堆叠参数：错位/缩放逐级，后续卡在下方露出明显部分框。
+    private static let layerOffsets: [CGFloat] = [0, 30, 58]
+    private static let layerScales: [CGFloat] = [1, 0.94, 0.88]
+    private static let cardWidth: CGFloat = 288
+    private static let cardHeight: CGFloat = 412
+
+    /// 上滑进度 0...1：后续卡随拖拽上移放大，趋近当前卡位置。
+    private var upProgress: CGFloat {
+        min(1, max(0, -dragOffset / 160))
     }
-}
 
-/// 卡片堆叠：当前大卡 + 下方 2 张错位后续卡，上下滑逐张翻。
-struct MovieStackView: View {
-    let movies: [Movie]
-    var showRank: Bool = false
-    var onAppearLast: ((Movie) -> Void)? = nil
-    var onOpenList: () -> Void
-
-    @State private var index = 0
-    @State private var dragOffset: CGFloat = 0
-    @State private var openMovie: Movie?
-
-    private var current: Movie? {
-        movies.indices.contains(index) ? movies[index] : nil
+    /// 下滑进度 0...1：上一张随拖拽下移放大。
+    private var downProgress: CGFloat {
+        min(1, max(0, dragOffset / 160))
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             if let current {
                 ZStack {
-                    // 后续卡片：错位 + 缩放 + 半透明，只渲染邻近两张。
+                    // 上一张：上方露小边，下滑时趋近当前卡。
+                    if index > 0 {
+                        stackCard(movies[index - 1], isCurrent: false)
+                            .scaleEffect(0.95 + 0.05 * downProgress)
+                            .offset(y: -28 + 28 * downProgress)
+                            .opacity(0.65 + 0.35 * downProgress)
+                            .allowsHitTesting(false)
+                    }
+                    // 后续卡：下方逐级露出部分框（错位 30/58、缩放
+                    // 0.94/0.88、逐级变暗），上滑时插值上移放大。
                     ForEach(Array([2, 1].enumerated()), id: \.offset) { _, depth in
                         if movies.indices.contains(index + depth) {
+                            let baseOffset = Self.layerOffsets[depth]
+                            let baseScale = Self.layerScales[depth]
+                            let prevOffset = Self.layerOffsets[depth - 1]
+                            let prevScale = Self.layerScales[depth - 1]
                             stackCard(movies[index + depth], isCurrent: false)
-                                .scaleEffect(1 - CGFloat(depth) * 0.045)
-                                .offset(y: CGFloat(depth) * 18)
-                                .opacity(1 - Double(depth) * 0.28)
+                                .scaleEffect(baseScale + (prevScale - baseScale) * upProgress)
+                                .offset(y: baseOffset + (prevOffset - baseOffset) * upProgress)
+                                .opacity(1 - Double(depth) * 0.22)
+                                .brightness(-Double(depth) * 0.06)
                                 .allowsHitTesting(false)
                         }
                     }
                     stackCard(current, isCurrent: true)
                         .offset(y: dragOffset)
-                        .rotationEffect(.degrees(Double(dragOffset) / 90))
+                        .rotationEffect(.degrees(Double(dragOffset) / 120))
                         // Build 362: 堆叠卡嵌在各列表的外层纵向 ScrollView 里，
                         // 普通 .gesture 的 DragGesture 会被滚动手势截获（361 实测
                         // 上下滑不动）。highPriorityGesture 优先于父级滚动；
-                        // contentShape 让整卡（含碟片探出区）都是拖拽命中区。
+                        // contentShape 让整卡都是拖拽命中区，点卡进详情。
                         // 卡外区域仍可滚动页面，不锁外层 ScrollView。
                         .contentShape(Rectangle())
                         .highPriorityGesture(dragGesture)
                         .accessibilityIdentifier("movie-stack-card-\(current.id)")
+                        .accessibilityHint("点击进入详情，上下滑动翻找影片")
                 }
-                .padding(.top, 8)
+                // 预留上方小边与下方两级部分框的露出高度，计数不被压住。
+                .frame(height: Self.cardHeight + 76)
+                .padding(.top, 4)
 
                 Text("\(index + 1) / \(movies.count) · 上下滑动翻找影片")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-
-                HStack(spacing: 12) {
-                    Button {
-                        onOpenList()
-                    } label: {
-                        Label("打开列表", systemImage: "list.bullet")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("movie-stack-open-list")
-
-                    Button {
-                        openMovie = current
-                    } label: {
-                        Label("查看详情", systemImage: "play.fill")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("movie-stack-open-detail")
-                }
-                .padding(.horizontal, AdaptiveLayout.gridPadding)
             } else {
                 EmptyStateView(text: "暂无影片")
                     .padding(.top, 40)
@@ -193,14 +161,9 @@ struct MovieStackView: View {
     }
 
     private func stackCard(_ movie: Movie, isCurrent: Bool) -> some View {
-        let cardWidth: CGFloat = 262
-        let cardHeight: CGFloat = 374
+        let cardWidth = Self.cardWidth
+        let cardHeight = Self.cardHeight
         return ZStack(alignment: .bottomLeading) {
-            // 右侧探出的碟片（纯 SwiftUI 绘制）。
-            discView(size: cardHeight * 0.82)
-                .offset(x: cardWidth * 0.52)
-                .opacity(isCurrent ? 1 : 0.55)
-
             MoviePosterImage(movie: movie, upgradesVisibleHQ: true)
                 .frame(width: cardWidth, height: cardHeight)
                 .clipped()
@@ -259,34 +222,7 @@ struct MovieStackView: View {
                 .allowsHitTesting(false)
             }
         }
-        .frame(width: cardWidth + 72, height: cardHeight)
+        .frame(width: cardWidth, height: cardHeight)
     }
 
-    private func discView(size: CGFloat) -> some View {
-        ZStack {
-            Circle()
-                .fill(
-                    AngularGradient(
-                        colors: [.gray.opacity(0.9), .white.opacity(0.55), .gray.opacity(0.85),
-                                 .black.opacity(0.75), .gray.opacity(0.9)],
-                        center: .center
-                    )
-                )
-            Circle()
-                .strokeBorder(.white.opacity(0.35), lineWidth: 1)
-                .padding(size * 0.14)
-            Circle()
-                .strokeBorder(.black.opacity(0.25), lineWidth: 1)
-                .padding(size * 0.3)
-            Circle()
-                .fill(.white.opacity(0.92))
-                .frame(width: size * 0.2, height: size * 0.2)
-            Circle()
-                .fill(.black.opacity(0.55))
-                .frame(width: size * 0.07, height: size * 0.07)
-        }
-        .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
-        .allowsHitTesting(false)
-    }
 }

@@ -567,9 +567,7 @@ struct MoviePosterGrid: View {
         VStack(spacing: 4) {
             MovieDisplayModeBar(mode: displayMode)
             if displayMode.wrappedValue == .stack {
-                MovieStackView(movies: movies, showRank: showRank, onAppearLast: onAppearLast) {
-                    displayMode.wrappedValue = .grid
-                }
+                MovieStackView(movies: movies, showRank: showRank, onAppearLast: onAppearLast)
             } else {
                 posterGrid
             }

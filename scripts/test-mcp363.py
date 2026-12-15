@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build 362 gate: MCP server + card-stack list mode.
+"""Build 363 gate: MCP server + card-stack list mode.
 
 MCP: AVDB is a read-only MCP server over Streamable HTTP (POST /mcp,
 JSON-RPC 2.0: initialize/ping/tools/list/tools/call), NWListener
@@ -7,7 +7,7 @@ transport, OFF by default, foreground-only, Bearer token in Keychain,
 tools search_movies/get_movie_detail/list_favorites/latest_movies/
 rankings, magnet links never returned (count only).
 Stack: 网格/堆叠 toggle on the shared MoviePosterGrid (all lists),
-global mode memory, drag-to-flip stack with disc decoration, paging
+global mode memory, drag-to-flip stack (363: no bottom buttons, no disc, layered partial frames), paging
 via the existing onAppearLast hook. Static contracts only; behaviour
 verified on device."""
 from pathlib import Path
@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '362' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '363' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 362;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 363;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 362' in wf
-assert 'scripts/package-lut362.py' in wf and 'AVDB-362-release' in wf
-assert '  mcp-362:' in wf and wf.count('python3 scripts/test-mcp362.py') >= 2
-pkg = (r / 'scripts/package-lut362.py').read_text()
-assert "=='362'" in pkg and 'AVDB-unsigned-1.0.2-362-stackfix.ipa' in pkg
+assert 'Home HQ posters App 363' in wf
+assert 'scripts/package-lut363.py' in wf and 'AVDB-363-release' in wf
+assert '  mcp-363:' in wf and wf.count('python3 scripts/test-mcp363.py') >= 2
+pkg = (r / 'scripts/package-lut363.py').read_text()
+assert "=='363'" in pkg and 'AVDB-unsigned-1.0.2-363-stackvisual.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
@@ -59,13 +59,21 @@ for needle in ('启用 MCP 服务器', '重置令牌', 'endpointDescription', 'm
 # --- Card-stack contracts ---
 stack = (r / 'AVDB/Views/Components/MovieStackView.swift').read_text()
 for needle in ('MovieListDisplayMode', 'avdb.movieList.displayMode',
-               'MovieDisplayModeBar', '上下滑动翻找影片', '打开列表',
-               '查看详情', 'DragGesture', 'discView', 'onAppearLast',
+               'MovieDisplayModeBar', '上下滑动翻找影片',
+               'DragGesture', 'onAppearLast',
                'MoviePosterImage', 'navigationDestination(item: $openMovie)',
                # Build 362: drag must beat the ancestor ScrollView.
                '.highPriorityGesture(dragGesture)', '.contentShape(Rectangle())',
-               'DragGesture(minimumDistance: 0)'):
+               'DragGesture(minimumDistance: 0)',
+               # Build 363: layered partial frames + drag interpolation.
+               'layerOffsets: [CGFloat] = [0, 30, 58]',
+               'layerScales: [CGFloat] = [1, 0.94, 0.88]',
+               'upProgress', 'downProgress', '点击进入详情'):
     assert needle in stack, needle
+# Build 363: bottom buttons and disc decoration removed (user feedback).
+for banned in ('打开列表', '查看详情', 'discView', 'onOpenList',
+               'movie-stack-open-list', 'movie-stack-open-detail'):
+    assert banned not in stack, banned
 assert '.gesture(dragGesture)' not in stack  # 361 bug: ScrollView wins
 assert '.onTapGesture { openMovie = current }' not in stack
 ui = (r / 'AVDB/Views/Components/JAVDBUI.swift').read_text()
@@ -77,7 +85,7 @@ movie_grid = (r / 'AVDB/Views/Components/MovieGridView.swift').read_text()
 assert 'MoviePosterGrid(movies: viewModel.movies' in movie_grid
 
 doc = (r / 'Build361-MCP.md').read_text()
-for needle in ('MCP', '堆叠', '只读', 'Bearer', '362'):
+for needle in ('MCP', '堆叠', '只读', 'Bearer', '363'):
     assert needle in doc, needle
 
-print('PASS mcp+stack 362 contract')
+print('PASS mcp+stack 363 contract')
