@@ -54,3 +54,7 @@ minimumDistance 0 按下即跟手，点击并入同一手势判定（小位移+�
 逐级变暗），上一张上方露小边；拖拽时各层错位/缩放随进度插值，
 松手吸附翻张。卡片放大至 288×412 利用省出空间；计数在堆叠下方
 预留区，不再被卡压住。
+
+## Build 364 编译修复（2026-12-15）
+
+Build 363 CI 编译失败、无包：堆叠视觉重做时误把 `MovieStackView` 结构体头与属性声明并入 `MovieDisplayModeBar`，`movies/index/dragOffset/openMovie/onAppearLast/showRank` 全部 cannot find in scope，且点击判定用了不存在的 `DragGesture.Value.startTime`。364 恢复两个结构体完整声明，点击时长改自存 `@State dragStartTime`；363 视觉（无双按钮、无唱片、点卡进详情、下方后两张部分框、上方上一张小边）与 MCP/签名/网格不变。门禁 test-mcp364 增加结构体/属性声明与无 `value.startTime` 防回归契约。

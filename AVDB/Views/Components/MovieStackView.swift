@@ -36,6 +36,52 @@ enum MovieListDisplayMode: String, CaseIterable {
 struct MovieDisplayModeBar: View {
     @Binding var mode: MovieListDisplayMode
 
+    var body: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            ForEach(MovieListDisplayMode.allCases, id: \.self) { candidate in
+                Button {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                        mode = candidate
+                    }
+                } label: {
+                    Label(candidate.title, systemImage: candidate.icon)
+                        .font(.caption.weight(mode == candidate ? .semibold : .regular))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(
+                            mode == candidate ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.08),
+                            in: Capsule(style: .continuous)
+                        )
+                        .foregroundStyle(mode == candidate ? Color.accentColor : Color.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("movie-display-mode-\(candidate.rawValue)")
+            }
+        }
+        .padding(.horizontal, AdaptiveLayout.gridPadding)
+        .padding(.vertical, 4)
+    }
+}
+
+/// 卡片堆叠：当前大卡 + 下方后续卡部分框 + 上方上一张小边，上下滑逐张翻。
+/// Build 364: 363 编辑时误把本结构体头与属性声明并入 MovieDisplayModeBar，
+/// 导致 movies/index/dragOffset 等全部 cannot find in scope、CI 编译失败；
+/// 此处恢复完整声明，视觉与手势保持 363 不变。
+struct MovieStackView: View {
+    let movies: [Movie]
+    var showRank: Bool = false
+    var onAppearLast: ((Movie) -> Void)? = nil
+
+    @State private var index = 0
+    @State private var dragOffset: CGFloat = 0
+    @State private var openMovie: Movie?
+    @State private var dragStartTime: Date?
+
+    private var current: Movie? {
+        movies.indices.contains(index) ? movies[index] : nil
+    }
+
     // Build 363 堆叠参数：错位/缩放逐级，后续卡在下方露出明显部分框。
     private static let layerOffsets: [CGFloat] = [0, 30, 58]
     private static let layerScales: [CGFloat] = [1, 0.94, 0.88]
@@ -129,6 +175,7 @@ struct MovieDisplayModeBar: View {
         // 判定（小位移+短时=点卡进详情），不再叠 onTapGesture 抢手势。
         DragGesture(minimumDistance: 0)
             .onChanged { value in
+                if dragStartTime == nil { dragStartTime = value.time }
                 // 横向为主的拖动不翻卡，避免误触。
                 guard abs(value.translation.height) >= abs(value.translation.width) else { return }
                 // 边界橡皮筋：首张下拉、末张上滑阻尼。
@@ -141,9 +188,12 @@ struct MovieDisplayModeBar: View {
             }
             .onEnded { value in
                 let translation = value.translation
-                // 点按：位移小且时长短 → 进详情。
+                // 点按：位移小且时长短 → 进详情。DragGesture.Value 无
+                // startTime，时长用 onChanged 自存的 dragStartTime 算。
+                let duration = dragStartTime.map { value.time.timeIntervalSince($0) } ?? 0
+                dragStartTime = nil
                 if abs(translation.height) < 10, abs(translation.width) < 10,
-                   value.time.timeIntervalSince(value.startTime) < 0.4 {
+                   duration < 0.4 {
                     dragOffset = 0
                     openMovie = current
                     return
