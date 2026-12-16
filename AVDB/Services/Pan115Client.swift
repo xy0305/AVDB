@@ -327,13 +327,29 @@ public final class Pan115Client: @unchecked Sendable {
         guard !needle.isEmpty else { throw Pan115Error.fileNotFound }
         var result: [FileItem] = []
         var lastError: Error = Pan115Error.fileNotFound
-        for variant in searchKeywords(from: keyword) {
+        // Build 365: keyword variants searched in parallel (was serial).
+        let variantResults = await withTaskGroup(
+            of: (Int, Result<[FileItem], Error>).self
+        ) { group in
+            for (index, variant) in searchKeywords(from: keyword).enumerated() {
+                group.addTask {
+                    do {
+                        return (index, .success(try await self.searchFiles(
+                            keyword: variant, cookie: cookie, limit: limit)))
+                    } catch {
+                        return (index, .failure(error))
+                    }
+                }
+            }
+            var collected: [(Int, Result<[FileItem], Error>)] = []
+            for await item in group { collected.append(item) }
+            return collected.sorted { $0.0 < $1.0 }
+        }
+        for (_, outcome) in variantResults {
             let files: [FileItem]
-            do {
-                files = try await searchFiles(keyword: variant, cookie: cookie, limit: limit)
-            } catch {
-                lastError = error
-                continue
+            switch outcome {
+            case .success(let found): files = found
+            case .failure(let error): lastError = error; continue
             }
             let hits = files.filter { file in
                 !file.isDir && file.isVideo && !file.pickCode.isEmpty

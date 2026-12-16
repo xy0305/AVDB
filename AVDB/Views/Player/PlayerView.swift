@@ -245,6 +245,11 @@ struct KSChromePlayer: View {
         if let ua = headers["User-Agent"] { o.userAgent = ua }
         if let referer = headers["Referer"] { o.referer = referer }
         KSOptions.isAutoPlay = true
+        // Build 365 起播: second-open (first frame once ≥2 frames decoded,
+        // FFmpeg path) + smaller forward buffer (default 3 s → 1.5 s; AVPlayer
+        // path already sets automaticallyWaitsToMinimizeStalling=false).
+        o.isSecondOpen = true
+        o.preferredForwardBufferDuration = 1.5
         o.videoAdaptable = fillMode != .stretch
         o.canStartPictureInPictureAutomaticallyFromInline = false
         return o
@@ -1075,6 +1080,7 @@ struct KSChromePlayer: View {
                 if state == .playedToTheEnd { flushHistory(force: true, position: max(currentTime, duration)) }
                 isBuffering = state == .buffering || state == .preparing
                 if state.isPlaying || state == .readyToPlay || state == .paused {
+                    if !hasStarted { PlaybackStartupLog.firstFrame() }
                     hasStarted = true
                 }
                 if state == .readyToPlay {

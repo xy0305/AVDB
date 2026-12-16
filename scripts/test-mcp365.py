@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build 364 gate: MCP server + card-stack list mode.
+"""Build 365 gate: MCP server + card-stack list mode.
 
 MCP: AVDB is a read-only MCP server over Streamable HTTP (POST /mcp,
 JSON-RPC 2.0: initialize/ping/tools/list/tools/call), NWListener
@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '364' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '365' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 364;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 365;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 364' in wf
-assert 'scripts/package-lut364.py' in wf and 'AVDB-364-release' in wf
-assert '  mcp-364:' in wf and wf.count('python3 scripts/test-mcp364.py') >= 2
-pkg = (r / 'scripts/package-lut364.py').read_text()
-assert "=='364'" in pkg and 'AVDB-unsigned-1.0.2-364-stackvisual.ipa' in pkg
+assert 'Home HQ posters App 365' in wf
+assert 'scripts/package-lut365.py' in wf and 'AVDB-365-release' in wf
+assert '  mcp-365:' in wf and wf.count('python3 scripts/test-mcp365.py') >= 2
+pkg = (r / 'scripts/package-lut365.py').read_text()
+assert "=='365'" in pkg and 'AVDB-unsigned-1.0.2-365-startup.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
@@ -85,7 +85,7 @@ movie_grid = (r / 'AVDB/Views/Components/MovieGridView.swift').read_text()
 assert 'MoviePosterGrid(movies: viewModel.movies' in movie_grid
 
 doc = (r / 'Build361-MCP.md').read_text()
-for needle in ('MCP', '堆叠', '只读', 'Bearer', '364'):
+for needle in ('MCP', '堆叠', '只读', 'Bearer', '365'):
     assert needle in doc, needle
 
 # Build 364 compile-fix contracts: 363 merged MovieStackView's header into
@@ -100,4 +100,16 @@ for needle in ('struct MovieDisplayModeBar: View', '@Binding var mode: MovieList
 assert 'value.startTime' not in stack  # DragGesture.Value has no startTime
 assert stack.count('{') == stack.count('}')
 
-print('PASS mcp+stack 364 contract')
+# Build 365 startup contracts: parallel stream lookup, second-open, timing log.
+pan115 = (r / 'AVDB/Views/Player/Pan115PlayerView.swift').read_text()
+for needle in ('PlaybackStartupLog', 'async let hlsTask', 'originalCache',
+               'async let magnetsTask', 'async let videosTask'):
+    assert needle in pan115, needle
+client = (r / 'AVDB/Services/Pan115Client.swift').read_text()
+assert 'withTaskGroup' in client
+player = (r / 'AVDB/Views/Player/PlayerView.swift').read_text()
+assert 'o.isSecondOpen = true' in player
+assert 'o.preferredForwardBufferDuration = 1.5' in player
+assert 'PlaybackStartupLog.firstFrame()' in player
+
+print('PASS mcp+stack+startup 365 contract')

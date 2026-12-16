@@ -58,3 +58,8 @@ minimumDistance 0 按下即跟手，点击并入同一手势判定（小位移+�
 ## Build 364 编译修复（2026-12-15）
 
 Build 363 CI 编译失败、无包：堆叠视觉重做时误把 `MovieStackView` 结构体头与属性声明并入 `MovieDisplayModeBar`，`movies/index/dragOffset/openMovie/onAppearLast/showRank` 全部 cannot find in scope，且点击判定用了不存在的 `DragGesture.Value.startTime`。364 恢复两个结构体完整声明，点击时长改自存 `@State dragStartTime`；363 视觉（无双按钮、无唱片、点卡进详情、下方后两张部分框、上方上一张小边）与 MCP/签名/网格不变。门禁 test-mcp364 增加结构体/属性声明与无 `value.startTime` 防回归契约。
+
+## Build 365 起播优化（2026-12-16）
+
+审计：115 起播串行等待在四处——`play()` 先等原文件直链再等 HLS 列表才起播；`findMatchedVideos` 多关键词变体逐个串行搜索；`chooseOfflineLink` JavDB 磁力与外部库串行；离线等待三探针串行+2 秒轮询。播放器侧 KSPlayer 默认 `isSecondOpen=false`、前向缓冲 3 秒（AVPlayer 路径已关 automaticallyWaitsToMinimizeStalling）。
+优化：原文件/HLS 并行取流、原文件就绪立即起播（HLS 后台合并）；直链内存缓存 100 秒（不落盘）；搜索变体并行；磁力选择并行；离线探针并行+1 秒轮询；`isSecondOpen=true`+前向缓冲 1.5 秒。加起播三段打点（点播→直链→首帧，os_log subsystem com.xy0305.avdb category startup，只记时长）。杜比/字幕/续播/PiP 行为未动；真机耗时待打点日志验收。
