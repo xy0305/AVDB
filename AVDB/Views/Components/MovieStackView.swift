@@ -2,7 +2,7 @@
 //  MovieStackView.swift
 //  AVDB
 //
-//  Build 361: 「卡片堆叠」查看方式；Build 363 按真机反馈重做视觉：
+//  Build 361: 「卡片堆叠」查看方式；Build 366 按参考图重做为唱片堆叠；Build 363 按真机反馈重做视觉：
 //  无底部按钮、无装饰盘，点卡进详情；后续卡在下方逐级露出
 //  明显的部分框，上一张在上方露小边，上下滑动逐张翻。所有影片列表共用
 //  MoviePosterGrid / MovieGridView 时自动获得网格/堆叠切换，
@@ -64,10 +64,11 @@ struct MovieDisplayModeBar: View {
     }
 }
 
-/// 卡片堆叠：当前大卡 + 下方后续卡部分框 + 上方上一张小边，上下滑逐张翻。
-/// Build 364: 363 编辑时误把本结构体头与属性声明并入 MovieDisplayModeBar，
-/// 导致 movies/index/dragOffset 等全部 cannot find in scope、CI 编译失败；
-/// 此处恢复完整声明，视觉与手势保持 363 不变。
+/// 卡片堆叠。Build 366：按参考图（曲库堆叠）重做视觉——
+/// 缩小居中的竖版海报卡，右侧从卡后探出黑色唱片；下方 3 张后续卡
+/// 逐级下移、缩小、变淡，底部露出条带显示番号/标题；卡面左下
+/// 番号+标题，右下「▶ 播放」胶囊；堆叠下方「≡ 打开详情」「▶ 立即播放」
+/// 两个胶囊按钮，再下面是计数。上下滑动翻卡、点卡进详情保持 362/363 逻辑。
 struct MovieStackView: View {
     let movies: [Movie]
     var showRank: Bool = false
@@ -77,16 +78,26 @@ struct MovieStackView: View {
     @State private var dragOffset: CGFloat = 0
     @State private var openMovie: Movie?
     @State private var dragStartTime: Date?
+    /// Build 366: 「▶ 播放」/「立即播放」直接打开 115 播放器（与详情页主播放按钮同一入口）。
+    @State private var playMovie: Movie?
 
     private var current: Movie? {
         movies.indices.contains(index) ? movies[index] : nil
     }
 
-    // Build 363 堆叠参数：错位/缩放逐级，后续卡在下方露出明显部分框。
-    private static let layerOffsets: [CGFloat] = [0, 30, 58]
-    private static let layerScales: [CGFloat] = [1, 0.94, 0.88]
-    private static let cardWidth: CGFloat = 288
-    private static let cardHeight: CGFloat = 412
+    // Build 366 堆叠参数：当前卡 + 下方 3 张后续卡，错位/缩放逐级。
+    private static let layerOffsets: [CGFloat] = [0, 38, 74, 106]
+    private static let layerScales: [CGFloat] = [1, 0.93, 0.86, 0.79]
+    private static let layerOpacities: [Double] = [1, 0.80, 0.58, 0.40]
+    private static let cardWidth: CGFloat = 236
+    private static let cardHeight: CGFloat = 336
+    private static let discSize: CGFloat = 292
+    /// 唱片中心相对卡片中心右移，使右侧露出约 1/4 张唱片。
+    private static let discShift: CGFloat = 50
+    /// 卡片+唱片整体视觉居中：卡片左移唱片露出宽度的一半。
+    private static var groupShift: CGFloat {
+        -(discShift + discSize / 2 - cardWidth / 2) / 2
+    }
 
     /// 上滑进度 0...1：后续卡随拖拽上移放大，趋近当前卡位置。
     private var upProgress: CGFloat {
@@ -99,48 +110,92 @@ struct MovieStackView: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 14) {
             if let current {
                 ZStack {
-                    // 上一张：上方露小边，下滑时趋近当前卡。
-                    if index > 0 {
-                        stackCard(movies[index - 1], isCurrent: false)
-                            .scaleEffect(0.95 + 0.05 * downProgress)
-                            .offset(y: -28 + 28 * downProgress)
-                            .opacity(0.65 + 0.35 * downProgress)
-                            .allowsHitTesting(false)
-                    }
-                    // 后续卡：下方逐级露出部分框（错位 30/58、缩放
-                    // 0.94/0.88、逐级变暗），上滑时插值上移放大。
-                    ForEach(Array([2, 1].enumerated()), id: \.offset) { _, depth in
+                    // 后续 3 张：下方逐级露出条带（番号/标题可读），上滑时插值上移放大。
+                    ForEach(Array([3, 2, 1].enumerated()), id: \.offset) { _, depth in
                         if movies.indices.contains(index + depth) {
                             let baseOffset = Self.layerOffsets[depth]
                             let baseScale = Self.layerScales[depth]
                             let prevOffset = Self.layerOffsets[depth - 1]
                             let prevScale = Self.layerScales[depth - 1]
-                            stackCard(movies[index + depth], isCurrent: false)
-                                .scaleEffect(baseScale + (prevScale - baseScale) * upProgress)
+                            behindCard(movies[index + depth])
+                                .scaleEffect(baseScale + (prevScale - baseScale) * upProgress, anchor: .bottom)
                                 .offset(y: baseOffset + (prevOffset - baseOffset) * upProgress)
-                                .opacity(1 - Double(depth) * 0.22)
-                                .brightness(-Double(depth) * 0.06)
+                                .opacity(Self.layerOpacities[depth])
                                 .allowsHitTesting(false)
                         }
                     }
-                    stackCard(current, isCurrent: true)
+                    // 上一张：仅在下滑时从上方出现，静止时不露边（参考图无上方卡）。
+                    if index > 0, dragOffset > 0 {
+                        frontCard(movies[index - 1])
+                            .scaleEffect(0.92 + 0.08 * downProgress)
+                            .offset(y: -Self.cardHeight * 0.55 * (1 - downProgress) - 20)
+                            .opacity(Double(downProgress))
+                            .allowsHitTesting(false)
+                    }
+                    frontCard(current)
                         .offset(y: dragOffset)
                         .rotationEffect(.degrees(Double(dragOffset) / 120))
                         // Build 362: 堆叠卡嵌在各列表的外层纵向 ScrollView 里，
-                        // 普通 .gesture 的 DragGesture 会被滚动手势截获（361 实测
-                        // 上下滑不动）。highPriorityGesture 优先于父级滚动；
-                        // contentShape 让整卡都是拖拽命中区，点卡进详情。
-                        // 卡外区域仍可滚动页面，不锁外层 ScrollView。
+                        // highPriorityGesture 优先于父级滚动；点击并入拖拽判定。
                         .contentShape(Rectangle())
                         .highPriorityGesture(dragGesture)
                         .accessibilityIdentifier("movie-stack-card-\(current.id)")
                         .accessibilityHint("点击进入详情，上下滑动翻找影片")
+                        // 右侧探出的黑色唱片：作为当前卡的 background，画在卡后、
+                        // 后续卡之前，并跟随拖拽。
+                        .background {
+                            discView(movie: current, size: Self.discSize)
+                                .offset(x: Self.discShift)
+                                .opacity(1 - Double(downProgress) * 0.6)
+                        }
+                        // 「▶ 播放」胶囊：手势之后再 overlay，点击由按钮接收，
+                        // 不被卡片的 highPriorityGesture 抢走。
+                        .overlay(alignment: .bottomTrailing) {
+                            playCapsule {
+                                playMovie = current
+                            }
+                            .padding(.trailing, 12)
+                            .padding(.bottom, 14)
+                            .accessibilityIdentifier("movie-stack-card-play")
+                        }
                 }
-                // 预留上方小边与下方两级部分框的露出高度，计数不被压住。
-                .frame(height: Self.cardHeight + 76)
+                .offset(x: Self.groupShift)
+                // 预留下方三级条带高度。
+                .frame(height: Self.cardHeight + Self.layerOffsets[3] + 8)
+                .padding(.top, 6)
+
+                HStack(spacing: 14) {
+                    Button {
+                        openMovie = current
+                    } label: {
+                        Label("打开详情", systemImage: "list.bullet")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.black.opacity(0.85))
+                            .padding(.horizontal, 22)
+                            .padding(.vertical, 12)
+                            .background(Color.white, in: Capsule(style: .continuous))
+                            .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("movie-stack-open-detail")
+
+                    Button {
+                        playMovie = current
+                    } label: {
+                        Label("立即播放", systemImage: "play.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 22)
+                            .padding(.vertical, 12)
+                            .background(Color(white: 0.16), in: Capsule(style: .continuous))
+                            .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("movie-stack-play-now")
+                }
                 .padding(.top, 4)
 
                 Text("\(index + 1) / \(movies.count) · 上下滑动翻找影片")
@@ -155,6 +210,9 @@ struct MovieStackView: View {
         .padding(.bottom, MoviePosterGrid.tabBarBottomClearance)
         .navigationDestination(item: $openMovie) { movie in
             MovieDetailView(movie: movie)
+        }
+        .fullScreenCover(item: $playMovie) { movie in
+            Pan115PlayerView(movie: movie)
         }
         .onChange(of: movies.count) { _, count in
             if index >= count { index = max(0, count - 1) }
@@ -210,25 +268,33 @@ struct MovieStackView: View {
             }
     }
 
-    private func stackCard(_ movie: Movie, isCurrent: Bool) -> some View {
+    /// 当前卡：海报 + 底部渐隐 + 左下番号/标题/日期时长。
+    private func frontCard(_ movie: Movie) -> some View {
         let cardWidth = Self.cardWidth
         let cardHeight = Self.cardHeight
         return ZStack(alignment: .bottomLeading) {
             MoviePosterImage(movie: movie, upgradesVisibleHQ: true)
                 .frame(width: cardWidth, height: cardHeight)
                 .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay {
                     LinearGradient(
-                        colors: [.clear, .black.opacity(0.72)],
-                        startPoint: .center,
+                        stops: [
+                            .init(color: .clear, location: 0.42),
+                            .init(color: .black.opacity(0.55), location: 0.72),
+                            .init(color: .black.opacity(0.86), location: 1)
+                        ],
+                        startPoint: .top,
                         endPoint: .bottom
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .allowsHitTesting(false)
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(.white.opacity(0.18), lineWidth: 0.8)
+                }
                 .overlay(alignment: .topLeading) {
-                    if showRank, isCurrent {
+                    if showRank {
                         GlassChip(
                             text: "\(index + 1)",
                             tint: index < 3 ? .orange : .blue,
@@ -241,38 +307,150 @@ struct MovieStackView: View {
                         .allowsHitTesting(false)
                     }
                 }
-                .shadow(color: .black.opacity(0.28), radius: 18, y: 10)
+                .shadow(color: .black.opacity(0.26), radius: 18, y: 10)
 
-            if isCurrent {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(movie.displayNumber)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white.opacity(0.85))
-                    Text(movie.displayTitle)
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    HStack(spacing: 8) {
-                        if let score = movie.score, score > 0 {
-                            Label(String(format: "%.1f", score), systemImage: "star.fill")
-                                .foregroundStyle(.yellow)
-                        }
-                        if let date = movie.releaseDate, !date.isEmpty {
-                            Text(date)
-                        }
-                        if let duration = movie.duration, duration > 0 {
-                            Text("\(duration) 分钟")
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(movie.displayNumber)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(movie.displayTitle)
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .lineLimit(2)
+                HStack(spacing: 8) {
+                    if let score = movie.score, score > 0 {
+                        Label(String(format: "%.1f", score), systemImage: "star.fill")
+                            .foregroundStyle(.yellow)
+                    }
+                    if let date = movie.releaseDate, !date.isEmpty {
+                        Text(date)
+                    }
+                    if let duration = movie.duration, duration > 0 {
+                        Text("\(duration) 分钟")
+                    }
                 }
-                .padding(16)
-                .frame(width: cardWidth, alignment: .leading)
-                .allowsHitTesting(false)
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.75))
             }
+            .padding(.leading, 14)
+            .padding(.trailing, 84)
+            .padding(.bottom, 16)
+            .frame(width: cardWidth, alignment: .leading)
+            .allowsHitTesting(false)
         }
         .frame(width: cardWidth, height: cardHeight)
     }
 
+    /// 后续卡：同一张海报压暗成参考图的灰调层，底部条带显示番号 + 标题。
+    private func behindCard(_ movie: Movie) -> some View {
+        let cardWidth = Self.cardWidth
+        let cardHeight = Self.cardHeight
+        return ZStack(alignment: .bottomLeading) {
+            MoviePosterImage(movie: movie, upgradesVisibleHQ: false)
+                .frame(width: cardWidth, height: cardHeight)
+                .clipped()
+                .saturation(0.25)
+                .overlay {
+                    LinearGradient(
+                        colors: [Color(white: 0.36), Color(white: 0.22)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .opacity(0.62)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 6)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(movie.displayNumber)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.95))
+                    .lineLimit(1)
+                Text(movie.displayTitle)
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 7)
+            .frame(width: cardWidth, alignment: .leading)
+        }
+        .frame(width: cardWidth, height: cardHeight)
+    }
+
+    /// 卡面右下「▶ 播放」半透明胶囊。
+    private func playCapsule(action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 10, weight: .bold))
+                Text("播放")
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+            .background(Color.white.opacity(0.22), in: Capsule(style: .continuous))
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(.white.opacity(0.25), lineWidth: 0.6)
+            }
+        }
+        .buttonStyle(.plain)
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// 黑色黑胶唱片（纯 SwiftUI 绘制），中心贴片用海报。
+    private func discView(movie: Movie, size: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color(white: 0.16), Color(white: 0.07), Color(white: 0.03)],
+                        center: .center,
+                        startRadius: size * 0.18,
+                        endRadius: size * 0.5
+                    )
+                )
+            // 沟槽反光
+            Circle()
+                .fill(
+                    AngularGradient(
+                        colors: [.white.opacity(0.0), .white.opacity(0.10), .white.opacity(0.0),
+                                 .white.opacity(0.08), .white.opacity(0.0), .white.opacity(0.10),
+                                 .white.opacity(0.0)],
+                        center: .center
+                    )
+                )
+            ForEach(0..<7, id: \.self) { ring in
+                Circle()
+                    .strokeBorder(.white.opacity(ring % 2 == 0 ? 0.07 : 0.04), lineWidth: 0.7)
+                    .padding(size * (0.20 + CGFloat(ring) * 0.04))
+            }
+            Circle()
+                .strokeBorder(.white.opacity(0.10), lineWidth: 1)
+            // 中心贴片：海报裁圆 + 暗红底色
+            Circle()
+                .fill(Color(red: 0.62, green: 0.16, blue: 0.24))
+                .frame(width: size * 0.36, height: size * 0.36)
+            MoviePosterImage(movie: movie, upgradesVisibleHQ: false)
+                .frame(width: size * 0.36, height: size * 0.36)
+                .clipShape(Circle())
+                .overlay {
+                    Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1)
+                }
+            Circle()
+                .fill(Color(white: 0.05))
+                .frame(width: size * 0.035, height: size * 0.035)
+            Circle()
+                .strokeBorder(.white.opacity(0.35), lineWidth: 0.8)
+                .frame(width: size * 0.035, height: size * 0.035)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.30), radius: 14, y: 8)
+        .allowsHitTesting(false)
+        .id(movie.id)
+    }
 }
