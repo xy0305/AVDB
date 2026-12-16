@@ -30,17 +30,17 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '366' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 366;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '367' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 367;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 366' in wf and 'feat/search-auth-352' in wf
+assert 'Home HQ posters App 367' in wf and 'feat/search-auth-352' in wf
 assert 'feat/enrichment-351' in wf and 'revert/to-build-351' in wf
 assert wf.count('python3 scripts/test-search-auth352.py') == 5  # dedicated job + shared lists + release regressions
 assert wf.count('python3 scripts/test-enrichment351.py') == 5  # the 351 gate keeps its 5 run lines
-assert 'scripts/package-lut366.py' in wf and 'AVDB-366-release' in wf and 'AVDB-351-release' not in wf
-pkg = (r/'scripts/package-lut366.py').read_text()
-assert "=='366'" in pkg and 'AVDB-unsigned-1.0.2-366-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut367.py' in wf and 'AVDB-367-release' in wf and 'AVDB-351-release' not in wf
+pkg = (r/'scripts/package-lut367.py').read_text()
+assert "=='367'" in pkg and 'AVDB-unsigned-1.0.2-367-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  search-auth-352:' in wf and '  enrichment-351:' in wf
 
 doc = (r/'Build352-SearchAuth.md').read_text()

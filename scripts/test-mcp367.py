@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build 366 gate: MCP server + card-stack list mode.
+"""Build 367 gate: MCP server + card-stack list mode.
 
 MCP: AVDB is a read-only MCP server over Streamable HTTP (POST /mcp,
 JSON-RPC 2.0: initialize/ping/tools/list/tools/call), NWListener
@@ -7,7 +7,7 @@ transport, OFF by default, foreground-only, Bearer token in Keychain,
 tools search_movies/get_movie_detail/list_favorites/latest_movies/
 rankings, magnet links never returned (count only).
 Stack: 网格/堆叠 toggle on the shared MoviePosterGrid (all lists),
-global mode memory, drag-to-flip stack (366: reference vinyl-disc look, 打开详情/立即播放 buttons, 3 layered cards below), paging
+global mode memory, drag-to-flip stack (367: reference vinyl-disc look, 打开详情/立即播放 buttons, 3 layered cards below), paging
 via the existing onAppearLast hook. Static contracts only; behaviour
 verified on device."""
 from pathlib import Path
@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '366' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '367' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 366;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 367;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 366' in wf
-assert 'scripts/package-lut366.py' in wf and 'AVDB-366-release' in wf
-assert '  mcp-366:' in wf and wf.count('python3 scripts/test-mcp366.py') >= 2
-pkg = (r / 'scripts/package-lut366.py').read_text()
-assert "=='366'" in pkg and 'AVDB-unsigned-1.0.2-366-startup.ipa' in pkg
+assert 'Home HQ posters App 367' in wf
+assert 'scripts/package-lut367.py' in wf and 'AVDB-367-release' in wf
+assert '  mcp-367:' in wf and wf.count('python3 scripts/test-mcp367.py') >= 2
+pkg = (r / 'scripts/package-lut367.py').read_text()
+assert "=='367'" in pkg and 'AVDB-unsigned-1.0.2-367-startup.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
@@ -65,14 +65,14 @@ for needle in ('MovieListDisplayMode', 'avdb.movieList.displayMode',
                # Build 362: drag must beat the ancestor ScrollView.
                '.highPriorityGesture(dragGesture)', '.contentShape(Rectangle())',
                'DragGesture(minimumDistance: 0)',
-               # Build 366: vinyl-disc stack per reference (3 behind cards).
+               # Build 367: vinyl-disc stack per reference (3 behind cards).
                'layerOffsets: [CGFloat] = [0, 38, 74, 106]',
                'layerScales: [CGFloat] = [1, 0.93, 0.86, 0.79]',
                'upProgress', 'downProgress', '点击进入详情',
                'discView', '打开详情', '立即播放', 'playCapsule',
                'Pan115PlayerView(movie: movie)', '.fullScreenCover(item: $playMovie)'):
     assert needle in stack, needle
-# Build 366: reference look restored disc + bottom buttons (打开详情 / 立即播放).
+# Build 367: reference look restored disc + bottom buttons (打开详情 / 立即播放).
 for banned in ('打开列表', '查看详情', 'onOpenList', 'movie-stack-open-list'):
     assert banned not in stack, banned
 assert '.gesture(dragGesture)' not in stack  # 361 bug: ScrollView wins
@@ -86,7 +86,7 @@ movie_grid = (r / 'AVDB/Views/Components/MovieGridView.swift').read_text()
 assert 'MoviePosterGrid(movies: viewModel.movies' in movie_grid
 
 doc = (r / 'Build361-MCP.md').read_text()
-for needle in ('MCP', '堆叠', '只读', 'Bearer', '366'):
+for needle in ('MCP', '堆叠', '只读', 'Bearer', '367'):
     assert needle in doc, needle
 
 # Build 364 compile-fix contracts: 363 merged MovieStackView's header into
@@ -101,11 +101,22 @@ for needle in ('struct MovieDisplayModeBar: View', '@Binding var mode: MovieList
 assert 'value.startTime' not in stack  # DragGesture.Value has no startTime
 assert stack.count('{') == stack.count('}')
 
-# Build 366 startup contracts: parallel stream lookup, second-open, timing log.
+# Build 365 startup contracts: parallel stream lookup, second-open, timing log.
+# Build 366: HLS lookup is an unstructured Task handle, never an async let
+# captured by the background-merge closure (365 CI: capturing 'async let'
+# variables is not supported).
 pan115 = (r / 'AVDB/Views/Player/Pan115PlayerView.swift').read_text()
-for needle in ('PlaybackStartupLog', 'let hlsTask = Task', 'originalCache',
+for needle in ('PlaybackStartupLog', 'let hlsTask = Task {', 'await hlsTask.value', 'originalCache',
                'async let magnetsTask', 'async let videosTask'):
     assert needle in pan115, needle
+assert 'async let hlsTask' not in pan115
+assert 'await hlsTask ??' not in pan115
+# No async let variable may be referenced inside a Task { } closure.
+import re as _re
+_async_names = _re.findall(r'async let (\w+)', pan115)
+for _name in _async_names:
+    for _m in _re.finditer(r'Task \{[^}]*\b' + _name + r'\b', pan115, _re.S):
+        raise AssertionError(f'async let {_name} captured in Task closure')
 client = (r / 'AVDB/Services/Pan115Client.swift').read_text()
 assert 'withTaskGroup' in client
 player = (r / 'AVDB/Views/Player/PlayerView.swift').read_text()
@@ -113,4 +124,4 @@ assert 'o.isSecondOpen = true' in player
 assert 'o.preferredForwardBufferDuration = 1.5' in player
 assert 'PlaybackStartupLog.firstFrame()' in player
 
-print('PASS mcp+stack+startup 366 contract')
+print('PASS mcp+stack+startup 367 contract')
