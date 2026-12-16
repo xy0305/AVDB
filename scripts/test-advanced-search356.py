@@ -43,7 +43,7 @@ assert 'score_from' not in search
 import plistlib
 _pl = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 _pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert _pl['CFBundleVersion'] == '365' and _pl['CFBundleShortVersionString'] == '1.0.2'
-assert _pbx.count('CURRENT_PROJECT_VERSION = 365;') == 2 and _pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert _pl['CFBundleVersion'] == '366' and _pl['CFBundleShortVersionString'] == '1.0.2'
+assert _pbx.count('CURRENT_PROJECT_VERSION = 366;') == 2 and _pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 print("PASS advanced-search 356 contract")
