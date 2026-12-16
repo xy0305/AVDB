@@ -325,7 +325,7 @@ struct MCPHTTPResponse {
 enum MCPDispatcher {
     static let defaultProtocolVersion = "2025-03-26"
     static let serverName = "AVDB"
-    static let serverVersion = "365"
+    static let serverVersion = "366"
 
     static func handle(_ request: MCPHTTPRequest) async -> MCPHTTPResponse {
         switch (request.method, request.path) {

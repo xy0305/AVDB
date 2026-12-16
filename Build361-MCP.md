@@ -63,3 +63,7 @@ Build 363 CI 编译失败、无包：堆叠视觉重做时误把 `MovieStackView
 
 审计：115 起播串行等待在四处——`play()` 先等原文件直链再等 HLS 列表才起播；`findMatchedVideos` 多关键词变体逐个串行搜索；`chooseOfflineLink` JavDB 磁力与外部库串行；离线等待三探针串行+2 秒轮询。播放器侧 KSPlayer 默认 `isSecondOpen=false`、前向缓冲 3 秒（AVPlayer 路径已关 automaticallyWaitsToMinimizeStalling）。
 优化：原文件/HLS 并行取流、原文件就绪立即起播（HLS 后台合并）；直链内存缓存 100 秒（不落盘）；搜索变体并行；磁力选择并行；离线探针并行+1 秒轮询；`isSecondOpen=true`+前向缓冲 1.5 秒。加起播三段打点（点播→直链→首帧，os_log subsystem com.xy0305.avdb category startup，只记时长）。杜比/字幕/续播/PiP 行为未动；真机耗时待打点日志验收。
+
+## Build 366 编译修复（2026-12-16）
+
+Build 365 CI 编译失败：`Pan115PlayerView.swift:638 capturing 'async let' variables is not supported`——HLS 并行取流用 `async let hlsTask`，后台合并的 `Task {}` 闭包里捕获了它。366 改为非结构化 `Task` 句柄（`let hlsTask = Task { ... }`，闭包内 `await hlsTask.value`），并行取流/原文件就绪立即起播/HLS 后台合并/直链缓存语义不变。全仓其余 async let 均同作用域 await、无捕获。门禁 test-mcp366 增加 async let 捕获禁用断言。
