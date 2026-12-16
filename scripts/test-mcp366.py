@@ -103,7 +103,7 @@ assert stack.count('{') == stack.count('}')
 
 # Build 366 startup contracts: parallel stream lookup, second-open, timing log.
 pan115 = (r / 'AVDB/Views/Player/Pan115PlayerView.swift').read_text()
-for needle in ('PlaybackStartupLog', 'async let hlsTask', 'originalCache',
+for needle in ('PlaybackStartupLog', 'let hlsTask = Task', 'originalCache',
                'async let magnetsTask', 'async let videosTask'):
     assert needle in pan115, needle
 client = (r / 'AVDB/Services/Pan115Client.swift').read_text()

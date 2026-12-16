@@ -627,21 +627,24 @@ final class Pan115PlayerViewModel: ObservableObject {
             }
             return
         }
-        async let hlsTask = try? Pan115Client.shared.streamsForVideo(
-            pickCode: file.pickCode, cookie: cookie, filename: file.name)
+        // Build 366: 365 用 async let hlsTask 并在后台 Task 里 await，Swift 6
+        // 不允许捕获 async let（capturing 'async let' variables is not supported），
+        // 365 因此编译失败；改为非结构化 Task 句柄，并行与后台合并行为不变。
+        let hlsTask = Task { try? await Pan115Client.shared.streamsForVideo(
+            pickCode: file.pickCode, cookie: cookie, filename: file.name) }
         let original = try? await Pan115Client.shared.originalStream(pickCode: file.pickCode, cookie: cookie)
         if let original {
             Self.originalCache[file.pickCode] = (original, Date())
             streams = [original]
             activate(original)
             Task { [weak self] in
-                let hls = await hlsTask ?? []
+                let hls = await hlsTask.value ?? []
                 guard let self, token == self.generation, !hls.isEmpty else { return }
                 self.streams = [original] + hls
             }
             return
         }
-        let hls = await hlsTask ?? []
+        let hls = await hlsTask.value ?? []
         streams = hls
         guard let best = streams.first else { throw Pan115Error.playURLNotFound }
         activate(best)
