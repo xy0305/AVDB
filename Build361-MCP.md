@@ -67,3 +67,7 @@ Build 363 CI 编译失败、无包：堆叠视觉重做时误把 `MovieStackView
 ## Build 366 编译修复（2026-12-16）
 
 Build 365 CI 编译失败：`Pan115PlayerView.swift:638 capturing 'async let' variables is not supported`——HLS 并行取流用 `async let hlsTask`，后台合并的 `Task {}` 闭包里捕获了它。366 改为非结构化 `Task` 句柄（`let hlsTask = Task { ... }`，闭包内 `await hlsTask.value`），并行取流/原文件就绪立即起播/HLS 后台合并/直链缓存语义不变。全仓其余 async let 均同作用域 await、无捕获。门禁 test-mcp366 增加 async let 捕获禁用断言。
+
+## Build 368 移除底栏 ONE（2026-12-17）
+
+用户要求移除底栏「ONE」标签：`AppTab` 删除 `.one`（底栏剩首頁/排行/類別/演員/糖心/我的六栏，顺序不变），`ContentView` 删除 ONE 页挂载，默认选中仍为首頁。ONE 页面与协议代码（OneView/OneCore）保留——观看历史里的 ONE 条目仍经 `OneHistoryDestinations` 打开 ONE 详情。版本号跳过 367（已在 feat/stack-vinyl-366 分支出包）用 368，避免产物名冲突。门禁 test-mcp368 增加底栏无 ONE、其余 Tab 顺序不变断言；test-one308 同步更新为 368 口径。

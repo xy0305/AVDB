@@ -9,21 +9,21 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '366' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 366;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '368' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 assert 'HeroCoverResolver.swift' in pbx and 'HERO32600000000000001B' in pbx
 
 # Release wiring.
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 366' in wf and 'feat/home-hero-hq-326' in wf
+assert 'Home HQ posters App 368' in wf and 'feat/home-hero-hq-326' in wf
 assert 'python3 scripts/test-home-hero-hq326.py' in wf and 'test-home-immersive325.py' not in wf
-assert 'scripts/package-lut366.py' in wf and 'AVDB-366-release' in wf and 'AVDB-325-' not in wf
-assert 'AVDB-366-home-screenshots' in wf and 'test326HomeHeroHQScreenshots' in wf
+assert 'scripts/package-lut368.py' in wf and 'AVDB-368-release' in wf and 'AVDB-325-' not in wf
+assert 'AVDB-368-home-screenshots' in wf and 'test326HomeHeroHQScreenshots' in wf
 assert 'home-hero-hq-screenshots' in wf
 assert 'llama|SherpaOnnxC' in wf  # screenshot job still drops device-only xcframeworks
 assert not (r/'scripts/test-home-immersive325.py').exists() and not (r/'scripts/package-lut325.py').exists()
-pkg = (r/'scripts/package-lut366.py').read_text()
-assert "=='366'" in pkg and "MinimumOSVersion']=='17.0'" in pkg and 'AVDB-unsigned-1.0.2-366-startup.ipa' in pkg
+pkg = (r/'scripts/package-lut368.py').read_text()
+assert "=='368'" in pkg and "MinimumOSVersion']=='17.0'" in pkg and 'AVDB-unsigned-1.0.2-368-startup.ipa' in pkg
 doc = (r/'Build326-HomeHeroHQ.md').read_text()
 assert 'Muse' in doc and 'Kai' in doc and '326' in doc
 
@@ -162,7 +162,7 @@ sb = home.split('private struct HomeSearchButton: View {')[1].split('private str
 assert 'width: 44, height: 44' in sb
 bar = (r/'AVDB/Views/AVDBNativeTabBar.swift').read_text()
 chrome = (r/'AVDB/Views/TabBarChrome.swift').read_text()
-assert 'case home, rankings, categories, actors, tangxin, one, me' in chrome
+assert 'case home, rankings, categories, actors, tangxin, me' in chrome
 assert 'ForEach(AppTab.allCases)' in bar
 
 ui = (r/'UITests/PosterNavigationTests.swift').read_text()

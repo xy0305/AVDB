@@ -7,7 +7,7 @@ start = ui.index('    static func columnCount(')
 end = ui.index('\n    /// 是否 iPad', start)
 helper = ui[start:end].replace('CGFloat', 'Double')
 swift = 'import Foundation\nenum AdaptiveLayout { static var contentMaxWidth: Double { 1100 }\n' + helper + '\n}\n'
-cases = [(375,12,3),(320,20,2),(500,20,4),(768,20,4),(1024,20,6),(1366,20,6)]
+cases = [(375,12,3),(320,20,2),(500,20,4),(768,20,4),(1024,20,6),(1368,20,6)]
 for width, pad, expected in cases:
     swift += f'assert(AdaptiveLayout.columnCount(width: {width}, padding: {pad}) == {expected})\n'
     usable = min(width,1100)-2*pad

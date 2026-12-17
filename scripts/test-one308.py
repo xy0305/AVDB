@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Build 308 — ONE tab: native port of the one-rex.js widget protocol as a 7th bottom tab."""
+"""Build 308 — ONE: native port of the one-rex.js widget protocol. Build 368 removed the ONE bottom tab; protocol + history route retained."""
 from pathlib import Path
 import plistlib
 
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '366' and pbx.count('CURRENT_PROJECT_VERSION = 366;') == 2
+assert plist['CFBundleVersion'] == '368' and pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2
 
-# Bottom tab wiring: .one sits between tangxin and me, titled ONE.
+# Build 368: ONE bottom tab removed; remaining tabs keep order.
 chrome = (r / 'AVDB/Views/TabBarChrome.swift').read_text()
 tab_enum = chrome.split('enum AppTab', 1)[1].split('var id', 1)[0]
-assert 'case home, rankings, categories, actors, tangxin, one, me' in tab_enum
-assert 'case .one: return "ONE"' in chrome
-assert 'case .one: return "play.circle"' in chrome
+assert 'case home, rankings, categories, actors, tangxin, me' in tab_enum
+assert '"ONE"' not in chrome
 content = (r / 'AVDB/Views/ContentView.swift').read_text()
-assert 'case .one: OneRootView()' in content
+assert 'OneRootView()' not in content
 
 # New files registered in the project (file refs + build files).
 assert pbx.count('OneCore.swift') >= 3 and pbx.count('OneView.swift') >= 3
@@ -65,12 +64,12 @@ assert 'OneHistoryDestinations' in library and 'OneDetailView(seed: OneArticle.s
 
 # Release wiring.
 workflow = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 366' in workflow
+assert 'Home HQ posters App 368' in workflow
 assert 'python3 scripts/test-one308.py;' in workflow
-assert 'scripts/package-lut366.py' in workflow and 'AVDB-366-release' in workflow
-package = (r / 'scripts/package-lut366.py').read_text()
-assert "=='366'" in package and 'AVDB-unsigned-1.0.2-366-startup.ipa' in package
+assert 'scripts/package-lut368.py' in workflow and 'AVDB-368-release' in workflow
+package = (r / 'scripts/package-lut368.py').read_text()
+assert "=='368'" in package and 'AVDB-unsigned-1.0.2-368-startup.ipa' in package
 
-print('PASS one308: ONE is the 7th bottom tab; native protocol port (bootstrap/discovery/search/detail, '
+print('PASS one308: ONE bottom tab removed in 368; native protocol port (bootstrap/discovery/search/detail, '
       'AES+MD5, month-scan partitions, full-MP4 lines), history route, build 309 playback resilience '
       '(auto line fallback, vd.* demotion), build 310 domain refresh fix (bootstrap-only timestamp, 1h TTL, dlmk demotion, probe-ordered lines, 8-line fallback)')
