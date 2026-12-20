@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-19T19:12:32+00:00",
+ "generated_at": "2026-12-20T19:16:16+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -4157,6 +4157,19 @@
   },
   {
    "javdb_id": null,
+   "name": "生田澪",
+   "birthday": "1986-06-30",
+   "height_cm": 156,
+   "bust": 100,
+   "waist": 60,
+   "hip": 88,
+   "cup": "J",
+   "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/562/630562.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-20T19:12:50+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "田中ねね",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/%E7%94%B0%E4%B8%AD%E3%81%AD%E3%81%AD.jpg",
    "enriched_at": "2026-11-15T04:11:07+00:00"
@@ -4273,6 +4286,20 @@
    "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/021/745938.jpg",
    "gender": "female",
    "enriched_at": "2026-11-18T19:20:54+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "白川美玲",
+   "birthday": "1997-05-18",
+   "height_cm": 175,
+   "bust": 88,
+   "waist": 62,
+   "hip": 87,
+   "cup": "F",
+   "birthplace": "東京都",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/6-Tpowers/%E7%99%BD%E5%B7%9D%E7%BE%8E%E7%8E%B2.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-20T19:12:58+00:00"
   },
   {
    "javdb_id": null,
