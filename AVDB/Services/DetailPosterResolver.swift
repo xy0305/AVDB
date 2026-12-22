@@ -530,6 +530,28 @@ enum DetailPosterResolver {
 
     private static func downloadOne(url: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {
         guard timeout > 0, !Task.isCancelled else { return nil }
+        let dmm = url.host?.hasSuffix("dmm.co.jp") == true
+        if InstaboxCoverProxy.shouldAccelerate(url) {
+            let proxyBudget = min(max(timeout * 0.65, 2.5), 6.0)
+            let ua = dmm ? DMMProbePolicy.userAgent : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+            switch await InstaboxCoverProxy.fetchViaProxy(
+                for: url,
+                userAgent: ua,
+                timeout: proxyBudget,
+                accept: "image/*",
+                maxBytes: 12 * 1024 * 1024
+            ) {
+            case .hit(let data):
+                if Task.isCancelled { return nil }
+                return await Task.detached(priority: .utility) {
+                    decode(data: data, sourceURL: url.absoluteString, derive: derive)
+                }.value
+            case .upstreamNotFound:
+                return nil
+            case .unavailable:
+                break
+            }
+        }
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
         config.httpShouldSetCookies = false
@@ -539,7 +561,6 @@ enum DetailPosterResolver {
         config.urlCache = nil
         let session = URLSession(configuration: config, delegate: PosterRedirectGuard(url: url), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let dmm = url.host?.hasSuffix("dmm.co.jp") == true
         let started = ProcessInfo.processInfo.systemUptime
         var attempt = 0
         while true {

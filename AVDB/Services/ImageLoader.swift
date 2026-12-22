@@ -390,6 +390,148 @@ enum PosterJPEGColor {
     }
 }
 
+/// Build 369: Instabox 高清封面加速代理（速度优先 + 双节点自动故障切换 + 直连回退）。
+/// 将 DMM / MGS 官方高清封面路由至部署在 Instabox 上的 Go 缓存反代（内存 LRU + /data 磁盘缓存），
+/// 跳过 Tenhow（Instabox 访问较慢）及已走 Cloudflare 边缘的 AI 云端封面。
+public enum InstaboxCoverProxy {
+    public enum AttemptResult: Sendable {
+        case hit(Data)
+        case upstreamNotFound
+        case unavailable
+    }
+
+    public static let nodes: [String] = [
+        "https://8765-agq3ml763i3ricth4ouechseaa.instabox.tech", // sandbox-1 (primary)
+        "https://8765-agq3mignnzplzo4vbyqrfoldtq.instabox.tech", // avdb (failover)
+    ]
+
+    public static let acceleratedHosts: Set<String> = [
+        "awsimgsrc.dmm.co.jp",
+        "pics.dmm.co.jp",
+        "image.mgstage.com",
+    ]
+
+    private static let cooldownSeconds: TimeInterval = 90
+
+    private final class NodePool: @unchecked Sendable {
+        private let lock = NSLock()
+        private var preferred: String?
+        private var failedUntil: [String: Date] = [:]
+
+        func orderedNodes() -> [String] {
+            let now = Date()
+            lock.lock()
+            defer { lock.unlock() }
+            var healthy: [String] = []
+            var cooled: [String] = []
+            for n in InstaboxCoverProxy.nodes {
+                if let until = failedUntil[n], until > now {
+                    cooled.append(n)
+                } else {
+                    healthy.append(n)
+                }
+            }
+            if let pref = preferred, let idx = healthy.firstIndex(of: pref), idx != 0 {
+                healthy.remove(at: idx)
+                healthy.insert(pref, at: 0)
+            }
+            // Only try healthy nodes; if every node is in cooldown, probe all once so recovery is immediate.
+            return healthy.isEmpty ? cooled : healthy
+        }
+
+        func markHealthy(_ node: String) {
+            lock.lock()
+            preferred = node
+            failedUntil.removeValue(forKey: node)
+            lock.unlock()
+        }
+
+        func markFailed(_ node: String) {
+            lock.lock()
+            failedUntil[node] = Date().addingTimeInterval(InstaboxCoverProxy.cooldownSeconds)
+            if preferred == node { preferred = nil }
+            lock.unlock()
+        }
+    }
+
+    private static let pool = NodePool()
+
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.httpMaximumConnectionsPerHost = 12
+        config.waitsForConnectivity = false
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        config.httpCookieStorage = nil
+        config.httpShouldSetCookies = false
+        return URLSession(configuration: config)
+    }()
+
+    public static func shouldAccelerate(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              acceleratedHosts.contains(host),
+              url.user == nil, url.password == nil, url.port == nil,
+              url.path.hasPrefix("/"), !url.path.contains("..") else {
+            return false
+        }
+        return true
+    }
+
+    public static func proxyURL(for original: URL, node: String) -> URL? {
+        guard shouldAccelerate(original), let host = original.host?.lowercased() else { return nil }
+        var target = "\(node)/img/\(host)\(original.path)"
+        if let q = original.query, !q.isEmpty {
+            target += "?\(q)"
+        }
+        return URL(string: target)
+    }
+
+    public static func fetchViaProxy(
+        for original: URL,
+        userAgent: String,
+        timeout: TimeInterval,
+        accept: String? = nil,
+        maxBytes: Int = 15 * 1024 * 1024
+    ) async -> AttemptResult {
+        guard shouldAccelerate(original) else { return .unavailable }
+        let candidates = pool.orderedNodes()
+        let perNodeTimeout = min(max(timeout * 0.55, 2.5), 5.0)
+
+        for node in candidates {
+            if Task.isCancelled { return .unavailable }
+            guard let proxied = proxyURL(for: original, node: node) else { continue }
+            var request = URLRequest(url: proxied)
+            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+            if let accept { request.setValue(accept, forHTTPHeaderField: "Accept") }
+            request.cachePolicy = .returnCacheDataElseLoad
+            request.timeoutInterval = perNodeTimeout
+
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let http = response as? HTTPURLResponse else {
+                    pool.markFailed(node)
+                    continue
+                }
+                let hasProxyHeader = !(http.value(forHTTPHeaderField: "X-Proxy-Node") ?? "").isEmpty
+                if http.statusCode == 200, !data.isEmpty, data.count <= maxBytes {
+                    pool.markHealthy(node)
+                    return .hit(data)
+                }
+                if http.statusCode == 404, hasProxyHeader {
+                    // Proxy is healthy and upstream genuinely returned 404.
+                    pool.markHealthy(node)
+                    return .upstreamNotFound
+                }
+                pool.markFailed(node)
+            } catch {
+                if Task.isCancelled { return .unavailable }
+                pool.markFailed(node)
+            }
+        }
+        return .unavailable
+    }
+}
+
 /// 图片加载器（单例）：后台解密/降采样、请求合并、按内存压力自动淘汰。
 public actor ImageLoader {
     public static let shared = ImageLoader()
@@ -602,6 +744,16 @@ public actor ImageLoader {
 
     private static func download(_ url: URL, userAgent: String, timeout: TimeInterval = 20) async throws -> Data {
         try Task.checkCancellation()
+        if InstaboxCoverProxy.shouldAccelerate(url) {
+            switch await InstaboxCoverProxy.fetchViaProxy(for: url, userAgent: userAgent, timeout: timeout) {
+            case .hit(let data):
+                return data
+            case .upstreamNotFound:
+                throw ImageLoaderError.downloadFailed
+            case .unavailable:
+                break
+            }
+        }
         var request = URLRequest(url: url)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.cachePolicy = .returnCacheDataElseLoad
