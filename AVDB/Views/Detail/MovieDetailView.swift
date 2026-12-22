@@ -440,13 +440,50 @@ struct MovieDetailView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Build 372: runtime top safe-area inset of the key window (notch, Dynamic
+    /// Island, or plain status bar). The detail page ignores the top safe area,
+    /// so SwiftUI would report 0 here; the window inset stays correct.
+    private var portraitHeroTopInset: CGFloat {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+        let inset = (windows.first { $0.isKeyWindow } ?? windows.first)?.safeAreaInsets.top ?? 0
+        return max(0, inset)
+    }
+
+    /// Build 372: same blurred, tinted cover as `detailBackground`, drawn behind
+    /// the sharp hero cover so the strip above it still looks full-bleed.
+    @ViewBuilder
+    private func portraitHeroTopBackdrop(art: DetailPosterArtwork?, tint: UIColor) -> some View {
+        if let art {
+            ZStack {
+                Color(art.tint)
+                Image(uiImage: art.backdrop).resizable().scaledToFill().opacity(0.22)
+                Color(art.tint).opacity(0.65)
+            }
+        } else {
+            Color(tint)
+        }
+    }
+
     private func portraitHero(_ movie: Movie, art: DetailPosterArtwork?) -> some View {
         let tint = art?.tint ?? UIColor(red: 0.16, green: 0.16, blue: 0.18, alpha: 1)
         let geometry = DetailPortraitGeometry(availableSize: layoutSize, isPad: AdaptiveLayout.isPad)
         let width = geometry.width
         let imageHeight = geometry.imageHeight
         let titleTop = geometry.titleTop
+        // Build 372: the portrait page ignores the top safe area, so the sharp
+        // cover used to start under the notch / Dynamic Island. Shift the sharp
+        // cover down by the device's own top safe-area inset and paint the
+        // existing blurred, tinted cover backdrop in the strip above it. The
+        // bottom of the shifted cover is clipped by the unchanged hero frame.
+        let topInset = portraitHeroTopInset
         return ZStack(alignment: .top) {
+            portraitHeroTopBackdrop(art: art, tint: tint)
+                .frame(width: width, height: imageHeight, alignment: .top)
+                .clipped()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             Group {
                 if let art {
                     Image(uiImage: aiCover.display(art.image)).resizable().scaledToFill()
@@ -456,6 +493,9 @@ struct MovieDetailView: View {
                     }
                 }
             }
+            .frame(width: width, height: imageHeight, alignment: .top)
+            .clipped()
+            .offset(y: topInset)
             .frame(width: width, height: imageHeight, alignment: .top)
             .clipped()
             .contentShape(Rectangle())
