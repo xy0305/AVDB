@@ -12,7 +12,7 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '368' and pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2
+assert plist['CFBundleVersion'] == '370' and pbx.count('CURRENT_PROJECT_VERSION = 370;') == 2
 
 core = (r / 'AVDB/Services/TangxinCore.swift').read_text()
 # Sitemap is the live enumeration source (no hardcoded author/tag lists).
@@ -45,11 +45,11 @@ assert 'XCTAssertTrue(app.buttons["tangxin.video.blocked"].waitForExistence' in 
 
 # Release wiring.
 workflow = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 368' in workflow
+assert 'Home HQ posters App 370' in workflow
 assert 'python3 scripts/test-tangxin-full311.py;' in workflow
-assert 'scripts/package-lut368.py' in workflow and 'AVDB-368-release' in workflow
-package = (r / 'scripts/package-lut368.py').read_text()
-assert "=='368'" in package and 'AVDB-unsigned-1.0.2-368-startup.ipa' in package
+assert 'scripts/package-lut370.py' in workflow and 'AVDB-370-release' in workflow
+package = (r / 'scripts/package-lut370.py').read_text()
+assert "=='370'" in package and 'AVDB-unsigned-1.0.2-370-startup.ipa' in package
 
 print('PASS tangxin-full311: sitemap author/tag indexes + partitions, Tangxin keyword gate removed '
       '(permitted retained for ONE), version + release wiring at 311')

@@ -14,16 +14,16 @@ from pathlib import Path
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '368' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '370' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 370;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
-pkg = (r/'scripts/package-lut368.py').read_text()
-assert "=='368'" in pkg and 'AVDB-unsigned-1.0.2-368-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+pkg = (r/'scripts/package-lut370.py').read_text()
+assert "=='370'" in pkg and 'AVDB-unsigned-1.0.2-370-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert not (r/'scripts/package-lut357.py').exists()
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 368' in wf
-assert 'scripts/package-lut368.py' in wf and 'AVDB-368-release' in wf
+assert 'Home HQ posters App 370' in wf
+assert 'scripts/package-lut370.py' in wf and 'AVDB-370-release' in wf
 assert 'AVDB-357-release' not in wf
 assert 'score-range-358:' in wf
 
