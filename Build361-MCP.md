@@ -75,3 +75,7 @@ Build 365 CI 编译失败：`Pan115PlayerView.swift:638 capturing 'async let' va
 ## Build 369 VPS 封面缓存代理（2026-12-22）
 
 高清封面源（DMM/MGS/DUGA/tenhow/Amazon 白名单域名）经 VPS 封面缓存代理 `163.47.40.207:8902/cover` 下载，VPS 磁盘缓存；`ImageLoader.download` 与 `DetailPosterResolver.downloadOne` 先试代理、失败回退直链，来源/质量/占位检查仍按原 URL。门禁 test-mcp369 增加白名单、8902/cover 与回退直链契约。
+
+## Build 371 官方 1.9.46 同步（2026-12-22）
+
+用户说已有 370 版本，本版跳过 370 用 371，避免产物名冲突。四项：①图片线路切换（国际 CDN 经 VPS cover-cache / 默认线路直连，网络设置 Picker，切换清缓存）+ 图片加载失败占位提示点按重试；②影评/影片分享卡片「使用原标题」开关（originTitle）；③多选批量删除全面覆盖最近浏览（补全选）、想看/看过、收藏演员/片商/系列/导演/番号、关注标签、下载队列，优先官方批量接口（batch_uncollection / batch_remove_reviews / batch_uncollect / batch_destroy / batch_remove_recent_viewed）失败逐个回退；④详情磁力全部/磁力/ED2K 类型筛选（持久化）+ 原排序菜单。门禁 test-mcp371 增加上述契约。批量接口字段名按官方命名习惯、未经登录态实证，装机验收。
