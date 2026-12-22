@@ -529,17 +529,18 @@ enum DetailPosterResolver {
     }
 
     private static func downloadOne(url: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {
-        // Build 369: whitelisted HD hosts try the VPS cover cache first;
-        // provenance/quality keep the original URL, failure falls back direct.
-        if let proxied = CoverCacheProxy.proxiedURL(for: url),
-           let hit = await downloadOneAttempt(url: proxied, sourceURL: url, timeout: timeout, derive: derive) {
-            return hit
-        }
-        return await downloadOneAttempt(url: url, sourceURL: url, timeout: timeout, derive: derive)
-    }
-
-    private static func downloadOneAttempt(url: URL, sourceURL: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {
         guard timeout > 0, !Task.isCancelled else { return nil }
+        let dmm = url.host?.hasSuffix("dmm.co.jp") == true
+        if HDCoverEdgeCache.shouldUseEdge(url) {
+            let ua = dmm ? DMMProbePolicy.userAgent : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+            if let data = await HDCoverEdgeCache.fetchWithHedgedEdge(for: url, userAgent: ua, timeout: timeout, accept: "image/*"),
+               data.count <= 12 * 1024 * 1024, !Task.isCancelled {
+                return await Task.detached(priority: .utility) {
+                    decode(data: data, sourceURL: url.absoluteString, derive: derive)
+                }.value
+            }
+            return nil
+        }
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
         config.httpShouldSetCookies = false
@@ -549,7 +550,6 @@ enum DetailPosterResolver {
         config.urlCache = nil
         let session = URLSession(configuration: config, delegate: PosterRedirectGuard(url: url), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let dmm = sourceURL.host?.hasSuffix("dmm.co.jp") == true
         let started = ProcessInfo.processInfo.systemUptime
         var attempt = 0
         while true {
@@ -574,11 +574,11 @@ enum DetailPosterResolver {
                 data.append(byte)
             }
             try Task.checkCancellation()
-            if let h = sourceURL.host?.lowercased(), h == JavDBConstants.imageCDNHost || h == JavDBConstants.legacyImageCDNHost {
+            if let h = url.host?.lowercased(), h == JavDBConstants.imageCDNHost || h == JavDBConstants.legacyImageCDNHost {
                 data = JavDBSignature.decryptImage(data)
             }
             return await Task.detached(priority: .utility) {
-                decode(data: data, sourceURL: sourceURL.absoluteString, derive: derive)
+                decode(data: data, sourceURL: url.absoluteString, derive: derive)
             }.value
         } catch {
             // Timeouts / dropped connections on DMM: one retry inside the same budget.

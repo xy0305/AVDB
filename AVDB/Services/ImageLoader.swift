@@ -12,33 +12,6 @@ import CoreImage
 import CryptoKit
 import SwiftUI
 
-/// Build 369: VPS cover-cache proxy for whitelisted HD cover hosts.
-/// The phone-to-LA round trip plus per-candidate probing made detail HD
-/// posters slow; the user's VPS caches each cover on disk after the first
-/// fetch. Only the transport URL changes: provenance labels, placeholder
-/// checks and quality scoring keep using the original URL, and any proxy
-/// failure falls back to the direct link.
-public enum CoverCacheProxy {
-    static let hosts: Set<String> = [
-        "awsimgsrc.dmm.co.jp", "pics.dmm.co.jp", "image.mgstage.com",
-        "pic.duga.jp", "www.tenhow.net",
-        "m.media-amazon.com", "images-na.ssl-images-amazon.com",
-    ]
-
-    /// Proxy URL for a whitelisted original, nil for everything else.
-    static func proxiedURL(for url: URL) -> URL? {
-        guard url.scheme == "https", let host = url.host?.lowercased(),
-              hosts.contains(host) else { return nil }
-        var components = URLComponents()
-        components.scheme = "http"
-        components.host = "163.47.40.207"
-        components.port = 8902
-        components.path = "/cover"
-        components.queryItems = [URLQueryItem(name: "u", value: url.absoluteString)]
-        return components.url
-    }
-}
-
 /// 图片加载错误
 public enum ImageLoaderError: Error {
     case downloadFailed
@@ -391,11 +364,14 @@ enum PosterJPEGColor {
 
     static func image(from data: Data) -> UIImage? {
         guard let image = UIImage(data: data) else { return nil }
-        guard let cg = image.cgImage else { return image }
-        if needsSRGBTag(cg), let tagged = retagSRGB(cg) {
-            return UIImage(cgImage: tagged, scale: image.scale, orientation: image.imageOrientation)
+        let taggedImage: UIImage
+        if let cg = image.cgImage, needsSRGBTag(cg), let tagged = retagSRGB(cg) {
+            taggedImage = UIImage(cgImage: tagged, scale: image.scale, orientation: image.imageOrientation)
+        } else {
+            taggedImage = image
         }
-        return image
+        // Build 370: force off-main-thread JPEG decompression before returning to SwiftUI.
+        return taggedImage.preparingForDisplay() ?? taggedImage
     }
 
     static func needsSRGBTag(_ cg: CGImage) -> Bool {
@@ -417,6 +393,114 @@ enum PosterJPEGColor {
     }
 }
 
+/// Build 370: Direct-first HD cover fetch with hedged Cloudflare Edge Cache race (hd-covers.257693.xyz).
+/// Phone requests NEVER route through Instabox; Instabox only prewarms the R2 backing store.
+/// Direct DMM/MGS runs immediately (~90ms when fast); if direct fails or exceeds 350ms,
+/// the prewarmed Cloudflare Edge Cache races in parallel and the first 200 OK wins.
+public enum HDCoverEdgeCache {
+    public static let edgeBase = "https://hd-covers.257693.xyz"
+    public static let hedgeDelaySeconds: TimeInterval = 0.35
+    public static let acceleratedHosts: Set<String> = [
+        "awsimgsrc.dmm.co.jp",
+        "pics.dmm.co.jp",
+        "image.mgstage.com",
+    ]
+
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.httpMaximumConnectionsPerHost = 12
+        config.waitsForConnectivity = false
+        config.requestCachePolicy = .returnCacheDataElseLoad
+        config.httpCookieStorage = nil
+        config.httpShouldSetCookies = false
+        return URLSession(configuration: config)
+    }()
+
+    public static func isEdgeCandidate(_ urlString: String) -> Bool {
+        guard let url = URL(string: urlString) else { return false }
+        return shouldUseEdge(url)
+    }
+
+    public static func shouldUseEdge(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https",
+              let host = url.host?.lowercased(),
+              acceleratedHosts.contains(host),
+              url.user == nil, url.password == nil, url.port == nil,
+              url.path.hasPrefix("/"), !url.path.contains("..") else {
+            return false
+        }
+        return true
+    }
+
+    public static func edgeURL(for original: URL) -> URL? {
+        guard shouldUseEdge(original), let host = original.host?.lowercased() else { return nil }
+        return URL(string: "\(edgeBase)/v1/hd/\(host)\(original.path)")
+    }
+
+    private static func directFetch(_ url: URL, userAgent: String, timeout: TimeInterval, accept: String?) async -> Data? {
+        var req = URLRequest(url: url)
+        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        if let accept { req.setValue(accept, forHTTPHeaderField: "Accept") }
+        req.cachePolicy = .returnCacheDataElseLoad
+        req.timeoutInterval = timeout
+        guard let (data, resp) = try? await session.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              !data.isEmpty else { return nil }
+        return data
+    }
+
+    private static func edgeFetch(_ original: URL, appKey: String, userAgent: String, timeout: TimeInterval, accept: String?) async -> Data? {
+        guard let edge = edgeURL(for: original) else { return nil }
+        var req = URLRequest(url: edge)
+        req.setValue(appKey, forHTTPHeaderField: "X-AVDB-Key")
+        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        if let accept { req.setValue(accept, forHTTPHeaderField: "Accept") }
+        req.cachePolicy = .returnCacheDataElseLoad
+        req.timeoutInterval = min(timeout, 8.0)
+        guard let (data, resp) = try? await session.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              !data.isEmpty else { return nil }
+        return data
+    }
+
+    /// Direct-first with 350ms hedged race against Cloudflare Edge Cache.
+    public static func fetchWithHedgedEdge(
+        for url: URL,
+        userAgent: String,
+        timeout: TimeInterval,
+        accept: String? = nil
+    ) async -> Data? {
+        guard shouldUseEdge(url) else { return nil }
+        let appKey: String? = {
+            if let env = ProcessInfo.processInfo.environment["AVDB_COVERS_KEY_OVERRIDE"], !env.isEmpty { return env }
+            guard let k = Bundle.main.object(forInfoDictionaryKey: "AVDBCoversKey") as? String else { return nil }
+            let trimmed = k.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty || trimmed.hasPrefix("$(") ? nil : trimmed
+        }()
+        guard let appKey, !appKey.isEmpty else {
+            return await directFetch(url, userAgent: userAgent, timeout: timeout, accept: accept)
+        }
+        let hedgeNanos = UInt64(hedgeDelaySeconds * 1_000_000_000)
+        return await withTaskGroup(of: Data?.self) { group in
+            group.addTask {
+                await directFetch(url, userAgent: userAgent, timeout: timeout, accept: accept)
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: hedgeNanos)
+                guard !Task.isCancelled else { return nil }
+                return await edgeFetch(url, appKey: appKey, userAgent: userAgent, timeout: timeout, accept: accept)
+            }
+            for await result in group {
+                if let data = result, !data.isEmpty {
+                    group.cancelAll()
+                    return data
+                }
+            }
+            return nil
+        }
+    }
+}
+
 /// 图片加载器（单例）：后台解密/降采样、请求合并、按内存压力自动淘汰。
 public actor ImageLoader {
     public static let shared = ImageLoader()
@@ -430,8 +514,8 @@ public actor ImageLoader {
     private init() {
         posterCache.countLimit = 180
         posterCache.totalCostLimit = 48 * 1024 * 1024
-        cache.countLimit = 240
-        cache.totalCostLimit = 192 * 1024 * 1024
+        cache.countLimit = 360
+        cache.totalCostLimit = 256 * 1024 * 1024
     }
 
     /// 获取图片（自动判断是否需要解密）
@@ -627,18 +711,27 @@ public actor ImageLoader {
         }
     }
 
-    private static func download(_ url: URL, userAgent: String, timeout: TimeInterval = 20) async throws -> Data {
-        // Build 369: whitelisted HD hosts go through the VPS cover cache
-        // first; any failure falls back to the direct link unchanged.
-        if let proxied = CoverCacheProxy.proxiedURL(for: url),
-           let data = try? await downloadDirect(proxied, userAgent: userAgent, timeout: timeout) {
-            return data
+    /// Build 370: synchronous in-memory hit check so JavDBImage can paint HD immediately when cached,
+    /// or paint the small thumbnail first while HD downloads.
+    func cachedMemoryImage(_ urlString: String, maxPixelSize: Int, frontPoster: Bool) -> UIImage? {
+        let pixelSize = max(320, maxPixelSize)
+        let tag = JavDBCoverEnhance.cacheTag
+        if frontPoster {
+            let pKey = "front-v1#\(tag)#\(urlString)#\(pixelSize)" as NSString
+            if let img = posterCache.object(forKey: pKey) { return img }
         }
-        return try await downloadDirect(url, userAgent: userAgent, timeout: timeout)
+        let cKey = "\(urlString)#\(pixelSize)#\(tag)" as NSString
+        return cache.object(forKey: cKey)
     }
 
-    private static func downloadDirect(_ url: URL, userAgent: String, timeout: TimeInterval) async throws -> Data {
+    private static func download(_ url: URL, userAgent: String, timeout: TimeInterval = 20) async throws -> Data {
         try Task.checkCancellation()
+        if HDCoverEdgeCache.shouldUseEdge(url) {
+            if let data = await HDCoverEdgeCache.fetchWithHedgedEdge(for: url, userAgent: userAgent, timeout: timeout) {
+                return data
+            }
+            throw ImageLoaderError.downloadFailed
+        }
         var request = URLRequest(url: url)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.cachePolicy = .returnCacheDataElseLoad
@@ -680,7 +773,8 @@ public actor ImageLoader {
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else {
             return nil
         }
-        return UIImage(cgImage: cgImage)
+        let image = UIImage(cgImage: cgImage)
+        return image.preparingForDisplay() ?? image
     }
 
     /// 清空缓存
@@ -840,6 +934,26 @@ public struct JavDBImage: View {
             var best: UIImage?
             var bestSource: String?
             var landscapeFallback: (image: UIImage, source: String)?
+            // Build 370: if leading candidate is an external HD cover not yet in RAM,
+            // paint the fast small thumbnail first and swap to HD the moment it arrives.
+            var smallTask: Task<Void, Never>? = nil
+            if imageURLs.count >= 2,
+               HDCoverEdgeCache.isEdgeCandidate(imageURLs[0]),
+               await ImageLoader.shared.cachedMemoryImage(imageURLs[0], maxPixelSize: maxPixelSize, frontPoster: frontPoster) == nil {
+                let smallURL = imageURLs[1]
+                let usePoster = frontPoster
+                let cap = min(maxPixelSize, 540)
+                smallTask = Task {
+                    let smallImg = usePoster
+                        ? await ImageLoader.shared.loadPoster(smallURL, maxPixelSize: cap)
+                        : await ImageLoader.shared.load(smallURL, maxPixelSize: cap)
+                    guard !Task.isCancelled, let smallImg else { return }
+                    if image == nil || imageIdentity != identity {
+                        publish(smallImg, identity: identity, source: smallURL)
+                    }
+                }
+            }
+            defer { smallTask?.cancel() }
             for candidate in imageURLs {
                 guard !Task.isCancelled else { return }
                 let loaded = frontPoster
@@ -1191,9 +1305,9 @@ enum ListHQCoverCache {
 enum HQPosterDiskCache {
     /// UserDefaults key shared with the Settings picker (@AppStorage).
     static let limitKey = "hq.poster.disk.cache.limitMB"
-    static let limitChoicesMB = [50, 100, 150, 300, 500, 1000]
-    static let defaultLimitMB = 150
-    private static let safetyMaxFiles = 10000
+    static let limitChoicesMB = [100, 150, 300, 500, 1000, 2000]
+    static let defaultLimitMB = 500
+    private static let safetyMaxFiles = 25000
     private static let lock = NSLock()
     private static var cachedDirectory: URL?
 
@@ -1298,6 +1412,8 @@ enum HomeHQPosterPrefetch {
     static let firstScreens = 24
     /// Cards ahead of the last appeared index while scrolling.
     static let aheadCount = 9
+    /// Build 370: extra look-ahead cards warmed into memory+disk ahead of scroll.
+    static let scrollAheadExtra = 9
     private static let lock = NSLock()
     private static var aheadTask: Task<Void, Never>?
     private static var aheadToken = 0
@@ -1313,7 +1429,7 @@ enum HomeHQPosterPrefetch {
     static func scheduleAhead(movies: [Movie], around index: Int) {
         guard upgradesAllowed, index >= 0, !movies.isEmpty else { return }
         let start = min(movies.count, index + 1)
-        let end = min(movies.count, start + aheadCount)
+        let end = min(movies.count, start + aheadCount + scrollAheadExtra)
         guard start < end else { return }
         let slice = Array(movies[start..<end])
         lock.lock()
@@ -1321,7 +1437,7 @@ enum HomeHQPosterPrefetch {
         let token = aheadToken
         aheadTask?.cancel()
         aheadTask = Task(priority: .utility) {
-            try? await Task.sleep(nanoseconds: 80_000_000)
+            try? await Task.sleep(nanoseconds: 40_000_000)
             guard !Task.isCancelled else { return }
             lock.lock(); let current = aheadToken; lock.unlock()
             guard current == token else { return }

@@ -134,22 +134,18 @@ content = (r / 'AVDB/Views/ContentView.swift').read_text()
 assert 'OneRootView()' not in content
 assert 'selectedTab: AppTab = .home' in content
 
-# Build 371: VPS cover-cache proxy for whitelisted HD cover hosts.
+# Cover behaviour is Build 370 per user: direct-first HD fetch hedged
+# against Cloudflare edge cache hd-covers.257693.xyz; 369 VPS cover-cache
+# proxy superseded, no image-line switch.
 loader = (r / 'AVDB/Services/ImageLoader.swift').read_text()
-assert 'public enum CoverCacheProxy' in loader
-for host in ('awsimgsrc.dmm.co.jp', 'pics.dmm.co.jp', 'image.mgstage.com',
-             'pic.duga.jp', 'www.tenhow.net', 'm.media-amazon.com',
-             'images-na.ssl-images-amazon.com'):
-    assert host in loader, host
-assert 'components.port = 8902' in loader and 'components.path = "/cover"' in loader
-assert '163.47.40.207' in loader
-# Cover behaviour stays at Build 369 per user: VPS cover-cache first,
-# direct fallback, no image-line switch / auto-switch / HD-first reorder.
+assert 'public enum HDCoverEdgeCache' in loader
+assert 'hd-covers.257693.xyz' in loader
+assert 'fetchWithHedgedEdge' in loader
+assert 'CoverCacheProxy' not in loader
 detail = (r / 'AVDB/Services/DetailPosterResolver.swift').read_text()
-assert 'CoverCacheProxy.proxiedURL(for: url)' in detail
+assert 'HDCoverEdgeCache.shouldUseEdge(url)' in detail
+assert 'CoverCacheProxy' not in detail
 assert 'ImageLine' not in loader and 'ImageLine' not in detail
-assert 'forceOfficialLine' not in loader and 'transportURLs' not in loader
-assert 'official + others + javdb' not in loader
 
 # Build 371: official 1.9.46 parity (370 skipped, already exists per user).
 assert 'avdb.imageLine' not in loader and '圖片加載失敗' not in loader
@@ -171,4 +167,4 @@ assert 'batchUncollectActors' in user and 'batchUncollect(type:' in user
 library = (r / 'AVDB/Views/User/LibraryFeaturesView.swift').read_text()
 assert 'selectableQueueRow' in library
 
-print('PASS mcp+stack+startup+one-tab-removal+cover-cache+official1946 371 contract')
+print('PASS mcp+stack+startup+one-tab-removal+hd-cover370+official1946 371 contract')
