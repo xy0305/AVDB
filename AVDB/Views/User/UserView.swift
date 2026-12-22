@@ -1116,7 +1116,7 @@ struct CoverTitleSettingsSection: View {
         } header: {
             Text("网络设置")
         } footer: {
-            Text("国际 CDN：高清封面（DMM / MGS / DUGA / Tenhow / Amazon）先经 VPS 缓存线路加载，失败自动回退直链；默认线路：始终直连图片原站。切换后清图片缓存立即生效。图片加载失败时占位图会显示失败提示，点按可重试。")
+            Text("默认先加载官方高清封面大图（DMM / MGS / DUGA / Tenhow / Amazon），加载不到自动切 JavDB 封面线路。国际 CDN：高清封面先经 VPS 缓存线路加载，失败自动回退直链；默认线路：先直连图片原站，失败自动切 VPS 缓存线路。切换后清图片缓存立即生效。两条线路都失败时占位图才显示失败提示，点按可重试。")
         }
         Section {
             Picker("缓存上限", selection: $hqCacheLimitMB) {

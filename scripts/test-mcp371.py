@@ -143,11 +143,16 @@ for host in ('awsimgsrc.dmm.co.jp', 'pics.dmm.co.jp', 'image.mgstage.com',
     assert host in loader, host
 assert 'components.port = 8902' in loader and 'components.path = "/cover"' in loader
 assert '163.47.40.207' in loader
-# Proxy first, direct-link fallback on failure.
-assert 'CoverCacheProxy.proxiedURL(for: url)' in loader
-assert 'return try await downloadDirect(url' in loader
+# Automatic line switch: selected line first, other line on failure,
+# each attempt validated (network / non-image / placeholder all fall over).
+assert 'forceOfficialLine: true' in loader
+assert 'transportURLs(for: url)' in loader
+assert '[proxied, url] : [url, proxied]' in loader
+# Default official HD poster first, JavDB cover line as automatic fallback.
+assert 'isOfficialCover' in loader and 'isJavDBCover' in loader
+assert 'return official + others + javdb' in loader
 detail = (r / 'AVDB/Services/DetailPosterResolver.swift').read_text()
-assert 'CoverCacheProxy.proxiedURL' in detail
+assert 'CoverCacheProxy.proxiedURL(for: url, forceOfficialLine: true)' in detail
 
 # Build 371: official 1.9.46 parity (370 skipped, already exists per user).
 assert 'public enum ImageLine' in loader and 'avdb.imageLine' in loader
