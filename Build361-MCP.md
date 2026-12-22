@@ -71,3 +71,8 @@ Build 365 CI 编译失败：`Pan115PlayerView.swift:638 capturing 'async let' va
 ## Build 368 移除底栏 ONE（2026-12-17）
 
 用户要求移除底栏「ONE」标签：`AppTab` 删除 `.one`（底栏剩首頁/排行/類別/演員/糖心/我的六栏，顺序不变），`ContentView` 删除 ONE 页挂载，默认选中仍为首頁。ONE 页面与协议代码（OneView/OneCore）保留——观看历史里的 ONE 条目仍经 `OneHistoryDestinations` 打开 ONE 详情。版本号跳过 367（已在 feat/stack-vinyl-366 分支出包）用 368，避免产物名冲突。门禁 test-mcp368 增加底栏无 ONE、其余 Tab 顺序不变断言；test-one308 同步更新为 368 口径。
+
+## Build 370 高清封面直连加速 + 边缘缓存 + 小图先出（2026-12-22）
+- 保留直连 DMM/MGS 为主路径，同时新增 HDCoverEdgeCache（https://hd-covers.257693.xyz，X-AVDB-Key 鉴权，严格白名单）：直连 350ms 未返回或失败时并行竞速 Cloudflare 边缘/R2 缓存；客户端不经过 Instabox（Instabox 仅后台预热新片封面至 R2）。
+- 端内优化：滚动预取窗口扩大至前瞻 18 张（防抖 40ms），ImageLoader.downsample 与 PosterJPEGColor.image 后台强制 preparingForDisplay() 预解码避免主线程卡顿，HQPosterDiskCache 默认磁盘缓存提升至 500 MB（可选上限 2000 MB），内存缓存提升至 256 MB。
+- 小图先出：JavDBImage 当主源为未命中内存缓存的外部高清图时，优先立即绘制小图并在高清图到达后无缝替换。

@@ -27,7 +27,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.2</string>
 	<key>CFBundleVersion</key>
-	<string>368</string>
+	<string>370</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>开启 MCP 服务器后，AVDB 需要在局域网内监听端口，供你自己的 AI 客户端只读查询影片资料。</string>
 	<key>LSRequiresIPhoneOS</key>
