@@ -18,30 +18,6 @@ import SwiftUI
 /// fetch. Only the transport URL changes: provenance labels, placeholder
 /// checks and quality scoring keep using the original URL, and any proxy
 /// failure falls back to the direct link.
-/// Build 371 (official 1.9.46 parity): image line switch in network settings.
-/// `.internationalCDN` routes whitelisted HD cover hosts through the VPS
-/// cover-cache first (Build 369 behaviour, disk-cached on the VPS);
-/// `.defaultLine` fetches the original host directly first. Either way the
-/// other line is tried automatically on failure (network error, non-image
-/// data or placeholder), and cover candidates default to the official HD
-/// poster first, falling back to the JavDB cover line automatically.
-public enum ImageLine: String, CaseIterable, Identifiable {
-    case internationalCDN
-    case defaultLine
-    public var id: String { rawValue }
-    public static let storageKey = "avdb.imageLine"
-    public var title: String {
-        switch self {
-        case .internationalCDN: return "国际 CDN"
-        case .defaultLine: return "默认线路"
-        }
-    }
-    public static var current: ImageLine {
-        ImageLine(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "")
-            ?? .internationalCDN
-    }
-}
-
 public enum CoverCacheProxy {
     static let hosts: Set<String> = [
         "awsimgsrc.dmm.co.jp", "pics.dmm.co.jp", "image.mgstage.com",
@@ -49,26 +25,9 @@ public enum CoverCacheProxy {
         "m.media-amazon.com", "images-na.ssl-images-amazon.com",
     ]
 
-    /// Official HD cover hosts (DMM / MGS / DUGA / Tenhow / Amazon).
-    static func isOfficialCover(_ urlString: String) -> Bool {
-        guard let host = URL(string: urlString)?.host?.lowercased() else { return false }
-        return hosts.contains(host)
-    }
-
-    /// JavDB's own cover line hosts.
-    static func isJavDBCover(_ urlString: String) -> Bool {
-        guard let host = URL(string: urlString)?.host?.lowercased() else { return false }
-        return host == JavDBConstants.imageCDNHost
-            || host == JavDBConstants.legacyImageCDNHost
-            || host == JavDBConstants.webCDNHost
-    }
-
     /// Proxy URL for a whitelisted original, nil for everything else.
-    /// `forceOfficialLine` is the automatic fallback: even on the default
-    /// line, a failed direct fetch retries through the VPS cover-cache.
-    static func proxiedURL(for url: URL, forceOfficialLine: Bool = false) -> URL? {
-        guard forceOfficialLine || ImageLine.current == .internationalCDN,
-              url.scheme == "https", let host = url.host?.lowercased(),
+    static func proxiedURL(for url: URL) -> URL? {
+        guard url.scheme == "https", let host = url.host?.lowercased(),
               hosts.contains(host) else { return nil }
         var components = URLComponents()
         components.scheme = "http"
@@ -645,46 +604,37 @@ public actor ImageLoader {
             return await testTransport(urlString, maxPixelSize)
         }
         #endif
-        // Automatic line switch: try the selected line first, then the other
-        // one. Each attempt is validated (decrypt + decode + placeholder
-        // check), so a 200 with non-image/placeholder bytes also falls over
-        // instead of failing the cover.
-        for transport in transportURLs(for: url) {
-            do {
-                let downloaded = try await downloadDirect(transport, userAgent: userAgent, timeout: timeout)
-                let imageData = isEncryptedCDN(urlString)
-                    ? JavDBSignature.decryptImage(downloaded)
-                    : downloaded
-                guard let image = downsample(imageData, maxPixelSize: maxPixelSize) else {
-                    throw ImageLoaderError.invalidData
-                }
-
-                // DMM/MGS 某些地址会返回通用 NOW 占位图：ps 为 147x200，
-                // pl 为 590x800。pl 本应是横版剧照，因此竖向 pl 也必须判无效。
-                if isExternalCover(urlString) {
-                    let tooSmall = max(image.size.width, image.size.height) < 500
-                    let portraitBackdrop = urlString.lowercased().hasSuffix("pl.jpg")
-                        && image.size.height > image.size.width
-                    if tooSmall || portraitBackdrop { throw ImageLoaderError.invalidData }
-                }
-                return image
-            } catch {
-                if Task.isCancelled { return nil }
-                continue
+        do {
+            let downloaded = try await download(url, userAgent: userAgent, timeout: timeout)
+            let imageData = isEncryptedCDN(urlString)
+                ? JavDBSignature.decryptImage(downloaded)
+                : downloaded
+            guard let image = downsample(imageData, maxPixelSize: maxPixelSize) else {
+                throw ImageLoaderError.invalidData
             }
+
+            // DMM/MGS 某些地址会返回通用 NOW 占位图：ps 为 147x200，
+            // pl 为 590x800。pl 本应是横版剧照，因此竖向 pl 也必须判无效。
+            if isExternalCover(urlString) {
+                let tooSmall = max(image.size.width, image.size.height) < 500
+                let portraitBackdrop = urlString.lowercased().hasSuffix("pl.jpg")
+                    && image.size.height > image.size.width
+                if tooSmall || portraitBackdrop { throw ImageLoaderError.invalidData }
+            }
+            return image
+        } catch {
+            return nil
         }
-        return nil
     }
 
-    /// Transport order for one original URL. Official HD hosts get both
-    /// lines: international CDN = VPS cover-cache first, default line =
-    /// direct first; the other line is the automatic fallback. Everything
-    /// else (including the JavDB cover line) is direct only.
-    private static func transportURLs(for url: URL) -> [URL] {
-        guard let proxied = CoverCacheProxy.proxiedURL(for: url, forceOfficialLine: true) else {
-            return [url]
+    private static func download(_ url: URL, userAgent: String, timeout: TimeInterval = 20) async throws -> Data {
+        // Build 369: whitelisted HD hosts go through the VPS cover cache
+        // first; any failure falls back to the direct link unchanged.
+        if let proxied = CoverCacheProxy.proxiedURL(for: url),
+           let data = try? await downloadDirect(proxied, userAgent: userAgent, timeout: timeout) {
+            return data
         }
-        return ImageLine.current == .internationalCDN ? [proxied, url] : [url, proxied]
+        return try await downloadDirect(url, userAgent: userAgent, timeout: timeout)
     }
 
     private static func downloadDirect(_ url: URL, userAgent: String, timeout: TimeInterval) async throws -> Data {
@@ -810,13 +760,7 @@ public struct JavDBImage: View {
                 result.append(candidate)
             }
         }
-        // Default is the official HD poster: official-line candidates first,
-        // JavDB cover line last as the automatic fallback. Stable within
-        // each group; the failure hint only shows when every candidate fails.
-        let official = result.filter { CoverCacheProxy.isOfficialCover($0) }
-        let javdb = result.filter { CoverCacheProxy.isJavDBCover($0) }
-        let others = result.filter { !CoverCacheProxy.isOfficialCover($0) && !CoverCacheProxy.isJavDBCover($0) }
-        return official + others + javdb
+        return result
     }
 
     public var body: some View {
@@ -951,10 +895,8 @@ public struct JavDBImage: View {
                 }
             case .retry:
                 VStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle")
+                    Image(systemName: "arrow.clockwise")
                         .font(.system(size: 16, weight: .semibold))
-                    Text("圖片加載失敗")
-                        .font(.system(size: 11, weight: .semibold))
                     Text("點按重試")
                         .font(.system(size: 11, weight: .medium))
                 }

@@ -529,22 +529,13 @@ enum DetailPosterResolver {
     }
 
     private static func downloadOne(url: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {
-        // Build 369/371: official HD hosts try the selected line first
-        // (international CDN = VPS cover-cache, default = direct), then
-        // automatically switch to the other line on any failure, including
-        // placeholder decode rejection. Provenance/quality keep the
-        // original URL either way.
-        guard let proxied = CoverCacheProxy.proxiedURL(for: url, forceOfficialLine: true) else {
-            return await downloadOneAttempt(url: url, sourceURL: url, timeout: timeout, derive: derive)
+        // Build 369: whitelisted HD hosts try the VPS cover cache first;
+        // provenance/quality keep the original URL, failure falls back direct.
+        if let proxied = CoverCacheProxy.proxiedURL(for: url),
+           let hit = await downloadOneAttempt(url: proxied, sourceURL: url, timeout: timeout, derive: derive) {
+            return hit
         }
-        let transports = ImageLine.current == .internationalCDN ? [proxied, url] : [url, proxied]
-        for transport in transports {
-            if let hit = await downloadOneAttempt(url: transport, sourceURL: url, timeout: timeout, derive: derive) {
-                return hit
-            }
-            if Task.isCancelled { return nil }
-        }
-        return nil
+        return await downloadOneAttempt(url: url, sourceURL: url, timeout: timeout, derive: derive)
     }
 
     private static func downloadOneAttempt(url: URL, sourceURL: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {

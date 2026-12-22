@@ -1076,7 +1076,6 @@ struct CoverTitleSettingsSection: View {
     @AppStorage("detail.showCoverTitle") private var showCoverTitle = true
     @AppStorage("javdb.cover.enhance.enabled") private var coverEnhance = false
     @AppStorage(HQPosterDiskCache.limitKey) private var hqCacheLimitMB = HQPosterDiskCache.defaultLimitMB
-    @AppStorage(ImageLine.storageKey) private var imageLineRaw = ImageLine.internationalCDN.rawValue
     @State private var hqCacheBytes = 0
     @State private var hqCacheFiles = 0
 
@@ -1101,22 +1100,6 @@ struct CoverTitleSettingsSection: View {
             Text("详情显示")
         } footer: {
             Text("封面标题仅控制 App 叠加文字。清晰化默认关闭，只对 JavDB 原生封面（tp.mllsh.com / tp.spfcas.com / c0.jdbstatic.com 的 covers）做系统 Core Image 轻度锐化并缓存；不处理 DMM / Amazon / JavBus / Tenhow / TPDB / 头像等其它来源。高分辨率封面会自动跳过。")
-        }
-        Section {
-            Picker("图片线路", selection: $imageLineRaw) {
-                ForEach(ImageLine.allCases) { line in
-                    Text(line.title).tag(line.rawValue)
-                }
-            }
-            .accessibilityIdentifier("image-line-setting")
-            .onChange(of: imageLineRaw) { _, _ in
-                Task { await ImageLoader.shared.clearCache() }
-                DetailPosterResolver.invalidateCoverCaches()
-            }
-        } header: {
-            Text("网络设置")
-        } footer: {
-            Text("默认先加载官方高清封面大图（DMM / MGS / DUGA / Tenhow / Amazon），加载不到自动切 JavDB 封面线路。国际 CDN：高清封面先经 VPS 缓存线路加载，失败自动回退直链；默认线路：先直连图片原站，失败自动切 VPS 缓存线路。切换后清图片缓存立即生效。两条线路都失败时占位图才显示失败提示，点按可重试。")
         }
         Section {
             Picker("缓存上限", selection: $hqCacheLimitMB) {

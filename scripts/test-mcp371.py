@@ -143,22 +143,17 @@ for host in ('awsimgsrc.dmm.co.jp', 'pics.dmm.co.jp', 'image.mgstage.com',
     assert host in loader, host
 assert 'components.port = 8902' in loader and 'components.path = "/cover"' in loader
 assert '163.47.40.207' in loader
-# Automatic line switch: selected line first, other line on failure,
-# each attempt validated (network / non-image / placeholder all fall over).
-assert 'forceOfficialLine: true' in loader
-assert 'transportURLs(for: url)' in loader
-assert '[proxied, url] : [url, proxied]' in loader
-# Default official HD poster first, JavDB cover line as automatic fallback.
-assert 'isOfficialCover' in loader and 'isJavDBCover' in loader
-assert 'return official + others + javdb' in loader
+# Cover behaviour stays at Build 369 per user: VPS cover-cache first,
+# direct fallback, no image-line switch / auto-switch / HD-first reorder.
 detail = (r / 'AVDB/Services/DetailPosterResolver.swift').read_text()
-assert 'CoverCacheProxy.proxiedURL(for: url, forceOfficialLine: true)' in detail
+assert 'CoverCacheProxy.proxiedURL(for: url)' in detail
+assert 'ImageLine' not in loader and 'ImageLine' not in detail
+assert 'forceOfficialLine' not in loader and 'transportURLs' not in loader
+assert 'official + others + javdb' not in loader
 
 # Build 371: official 1.9.46 parity (370 skipped, already exists per user).
-assert 'public enum ImageLine' in loader and 'avdb.imageLine' in loader
-assert 'ImageLine.current == .internationalCDN' in loader
-assert '圖片加載失敗' in loader and '點按重試' in loader
-assert '图片线路' in user and 'image-line-setting' in user
+assert 'avdb.imageLine' not in loader and '圖片加載失敗' not in loader
+assert '图片线路' not in user and 'image-line-setting' not in user
 share = (r / 'AVDB/Views/Components/ShareCardView.swift').read_text()
 assert 'useOriginalTitle' in share and 'originTitle' in share
 assert 'share_card_use_original_title' in share and '使用原标题' in share
