@@ -1236,6 +1236,28 @@ struct MovieDetailView: View {
         }
     }
 
+    /// Build 371 (official 1.9.46): magnet list type filter, persisted.
+    private enum MagnetTypeFilter: String, CaseIterable, Identifiable {
+        case all
+        case magnet
+        case ed2k
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .all: return "全部"
+            case .magnet: return "磁力"
+            case .ed2k: return "ED2K"
+            }
+        }
+        func includes(_ magnet: Magnet) -> Bool {
+            switch self {
+            case .all: return true
+            case .magnet: return !magnet.isED2K
+            case .ed2k: return magnet.isED2K
+            }
+        }
+    }
+
     /// 磁力链接段内容：标题行带排序菜单，列表按所选方式排序（缺字段沉底、保持原序稳定）。
     private struct MagnetSectionContent: View {
         let movie: Movie
@@ -1243,6 +1265,11 @@ struct MovieDetailView: View {
         let loadingMagnets: Bool
         let externalStatus: String?
         @AppStorage("avdb.magnetSort") private var sortRaw = MagnetSortOrder.default.rawValue
+        @AppStorage("avdb.magnetTypeFilter") private var filterRaw = MagnetTypeFilter.all.rawValue
+
+        private var typeFilter: MagnetTypeFilter {
+            MagnetTypeFilter(rawValue: filterRaw) ?? .all
+        }
 
         private var sortOrder: MagnetSortOrder {
             MagnetSortOrder(rawValue: sortRaw) ?? .default
@@ -1276,8 +1303,19 @@ struct MovieDetailView: View {
                     }
                     .disabled(magnets.count < 2)
                 }
+                Picker("类型", selection: $filterRaw) {
+                    ForEach(MagnetTypeFilter.allCases) { filter in
+                        Text("\(filter.title) \(magnets.filter(filter.includes).count)")
+                            .tag(filter.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("magnet-type-filter")
                 if magnets.isEmpty && loadingMagnets {
                     ProgressView()
+                } else if sortedMagnets.isEmpty {
+                    Text("暂无\(typeFilter.title)链接")
+                        .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     ForEach(sortedMagnets, id: \.stableID) { magnet in
                         MagnetRow(magnet: magnet, movieID: movie.id, movieNumber: movie.displayNumber)
@@ -1290,6 +1328,7 @@ struct MovieDetailView: View {
         }
 
         private var sortedMagnets: [Magnet] {
+            let magnets = magnets.filter(typeFilter.includes)
             guard sortOrder != .default else { return magnets }
             // 带原始下标做稳定排序的 tiebreak；nil 键沉底。
             return magnets.enumerated().sorted { lhs, rhs in

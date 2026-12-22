@@ -154,9 +154,11 @@ struct MovieShareCardData {
     let ratingCount: Int?
     let actors: [Actor]
 
-    init(movie: Movie) {
+    init(movie: Movie, useOriginalTitle: Bool = false) {
         number = movie.displayNumber
-        title = movie.displayTitle
+        // Build 371 (official 1.9.46): share cards can use the original title.
+        let original = movie.originTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        title = (useOriginalTitle && original?.isEmpty == false) ? original! : movie.displayTitle
         releaseDate = movie.releaseDate.flatMap { $0.isEmpty ? nil : String($0.prefix(10)) }
         durationText = (movie.duration ?? 0) > 0 ? "\(movie.duration ?? 0) 分钟" : nil
         director = movie.directorName.flatMap { $0.isEmpty ? nil : $0 }
@@ -178,14 +180,16 @@ struct ReviewShareCardData {
     let date: String?
     let likeCount: Int?
 
-    init(review: Review, movie: Movie?) {
+    init(review: Review, movie: Movie?, useOriginalTitle: Bool = false) {
         userName = review.userName ?? "匿名"
         watchedCount = review.userWatchedCount
         score = review.score
         content = review.content ?? ""
         // 详情页内借当前影片上下文；hotly 等列表场景用接口带回的 movie 摘要。
         number = movie?.displayNumber ?? review.movie?.number
-        title = movie?.displayTitle ?? review.movie?.title
+        let original = movie?.originTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        title = (useOriginalTitle && original?.isEmpty == false)
+            ? original : (movie?.displayTitle ?? review.movie?.title)
         date = review.createdAt.flatMap { $0.isEmpty ? nil : String($0.prefix(10)) }
         likeCount = review.likeCount
     }
@@ -715,6 +719,7 @@ struct ShareCardSheet: View {
     @AppStorage("movie_card_blur_cover") private var blurCover = false
     @AppStorage("review_card_template") private var reviewTemplateRaw = ShareCardTemplate.tweetLight.rawValue
     @AppStorage("review_card_show_cover") private var showCover = false
+    @AppStorage("share_card_use_original_title") private var useOriginalTitle = false
 
     @State private var cover: UIImage?
     @State private var actorImages: [String: UIImage] = [:]
@@ -777,13 +782,13 @@ struct ShareCardSheet: View {
     private var card: some View {
         switch kind {
         case .movie(let movie, _):
-            MovieShareCardView(data: MovieShareCardData(movie: movie),
+            MovieShareCardView(data: MovieShareCardData(movie: movie, useOriginalTitle: useOriginalTitle),
                                cover: cover,
                                actorImages: actorImages,
                                template: template,
                                blurCover: blurCover)
         case .review(let review, let movie, _):
-            ReviewShareCardView(data: ReviewShareCardData(review: review, movie: movie),
+            ReviewShareCardView(data: ReviewShareCardData(review: review, movie: movie, useOriginalTitle: useOriginalTitle),
                                 cover: cover,
                                 template: template,
                                 showCover: showCover)
@@ -822,6 +827,20 @@ struct ShareCardSheet: View {
                 Spacer()
                 Toggle("", isOn: toggleBinding)
                     .labelsHidden()
+            }
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("使用原标题")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("卡片标题改用影片原标题（无原标题时用显示标题）")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Toggle("", isOn: $useOriginalTitle)
+                    .labelsHidden()
+                    .accessibilityIdentifier("share-card-original-title")
             }
             Button {
                 Task { await saveToAlbum() }

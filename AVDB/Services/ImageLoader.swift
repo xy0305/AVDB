@@ -18,6 +18,27 @@ import SwiftUI
 /// fetch. Only the transport URL changes: provenance labels, placeholder
 /// checks and quality scoring keep using the original URL, and any proxy
 /// failure falls back to the direct link.
+/// Build 371 (official 1.9.46 parity): image line switch in network settings.
+/// `.internationalCDN` routes whitelisted HD cover hosts through the VPS
+/// cover-cache first (Build 369 behaviour, disk-cached on the VPS);
+/// `.defaultLine` always fetches the original host directly.
+public enum ImageLine: String, CaseIterable, Identifiable {
+    case internationalCDN
+    case defaultLine
+    public var id: String { rawValue }
+    public static let storageKey = "avdb.imageLine"
+    public var title: String {
+        switch self {
+        case .internationalCDN: return "国际 CDN"
+        case .defaultLine: return "默认线路"
+        }
+    }
+    public static var current: ImageLine {
+        ImageLine(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "")
+            ?? .internationalCDN
+    }
+}
+
 public enum CoverCacheProxy {
     static let hosts: Set<String> = [
         "awsimgsrc.dmm.co.jp", "pics.dmm.co.jp", "image.mgstage.com",
@@ -27,7 +48,8 @@ public enum CoverCacheProxy {
 
     /// Proxy URL for a whitelisted original, nil for everything else.
     static func proxiedURL(for url: URL) -> URL? {
-        guard url.scheme == "https", let host = url.host?.lowercased(),
+        guard ImageLine.current == .internationalCDN,
+              url.scheme == "https", let host = url.host?.lowercased(),
               hosts.contains(host) else { return nil }
         var components = URLComponents()
         components.scheme = "http"
@@ -895,8 +917,10 @@ public struct JavDBImage: View {
                 }
             case .retry:
                 VStack(spacing: 6) {
-                    Image(systemName: "arrow.clockwise")
+                    Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 16, weight: .semibold))
+                    Text("圖片加載失敗")
+                        .font(.system(size: 11, weight: .semibold))
                     Text("點按重試")
                         .font(.system(size: 11, weight: .medium))
                 }

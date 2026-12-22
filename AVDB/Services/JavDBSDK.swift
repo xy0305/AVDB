@@ -1216,6 +1216,72 @@ public final class JavDBSDK {
         return true
     }
 
+    // MARK: - Build 371 batch removal (official 1.9.46 endpoints, reversed
+    // from the official IPA strings; field names follow the proven
+    // batch_destroy / batch_remove_recent_viewed form conventions and are
+    // unverified against a logged-in account — callers fall back to
+    // per-item removal when a batch call throws).
+
+    /// 批量取消收藏演员（POST /api/v1/actors/batch_uncollection，form ids）
+    @discardableResult
+    public func batchUncollectActors(ids: [String]) async throws -> Bool {
+        guard !ids.isEmpty else { return true }
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/actors/batch_uncollection",
+            form: ["ids": ids.joined(separator: ",")],
+            useToken: true
+        )
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
+    /// 批量移除想看/看过记录（POST /api/v1/users/batch_remove_reviews，form movie_ids）
+    @discardableResult
+    public func batchRemoveReviews(movieIDs: [String]) async throws -> Bool {
+        guard !movieIDs.isEmpty else { return true }
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/users/batch_remove_reviews",
+            form: ["movie_ids": movieIDs.joined(separator: ",")],
+            useToken: true
+        )
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
+    /// 批量取消收藏片商/系列/导演/番号（POST /api/v1/users/batch_uncollect，
+    /// form ids + type=maker|series|director|code）
+    @discardableResult
+    public func batchUncollect(type: String, ids: [String]) async throws -> Bool {
+        guard !ids.isEmpty else { return true }
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/users/batch_uncollect",
+            form: ["ids": ids.joined(separator: ","), "type": type],
+            useToken: true
+        )
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
+    /// 逐个取消收藏（批量接口失败时的回退）：POST /api/v1/{makers|series|directors|codes}/{id}/collect_actions
+    @discardableResult
+    public func uncollectNamed(type: String, id: String) async throws -> Bool {
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/\(type)/\(id)/collect_actions",
+            form: ["name": "uncollect"],
+            useToken: true
+        )
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
     /// 收藏的演员/番号/导演/片商/系列/片单（GET /api/v1/users/collected_*）
     public func collectedActors(page: Int = 1, limit: Int = 30, type: String = "all") async throws -> [Actor] {
         let resp: JavDBResponse<ActorListData> = try await client.get(

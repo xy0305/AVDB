@@ -390,36 +390,109 @@ struct DrawHistoryView: View {
 
 struct DownloadQueueView: View {
     @StateObject private var queue = DownloadQueueStore()
+    @State private var isSelecting = false
+    @State private var selectedIDs: Set<UUID> = []
+    @State private var showDeleteConfirm = false
+
+    private var allIDs: [UUID] {
+        (queue.pending + queue.finished + queue.failed).map(\.id)
+    }
 
     var body: some View {
         List {
             if !queue.pending.isEmpty {
                 Section("等待") {
                     ForEach(queue.pending) { item in
-                        queueRow(item.number, item.title, "等待推送")
+                        selectableQueueRow(item, "等待推送")
                     }
                 }
             }
             if !queue.finished.isEmpty {
                 Section("完成") {
                     ForEach(queue.finished) { item in
-                        queueRow(item.number, item.message, "完成")
+                        selectableQueueRow(item, "完成")
                     }
                 }
             }
             if !queue.failed.isEmpty {
                 Section("失败") {
                     ForEach(queue.failed) { item in
-                        queueRow(item.number, item.message, "失败")
+                        selectableQueueRow(item, "失败")
                     }
                 }
             }
         }
-        .navigationTitle("下载队列")
+        .navigationTitle(isSelecting ? "已选 \(selectedIDs.count) 项" : "下载队列")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSelecting {
+                    HStack(spacing: 16) {
+                        Button(selectedIDs.count == allIDs.count && !allIDs.isEmpty ? "取消全选" : "全选") {
+                            if selectedIDs.count == allIDs.count {
+                                selectedIDs = []
+                            } else {
+                                selectedIDs = Set(allIDs)
+                            }
+                        }
+                        .disabled(allIDs.isEmpty)
+                        Button("取消") {
+                            isSelecting = false
+                            selectedIDs = []
+                        }
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            Text("删除(\(selectedIDs.count))")
+                        }
+                        .disabled(selectedIDs.isEmpty)
+                    }
+                } else {
+                    Button("编辑") { isSelecting = true }
+                        .disabled(allIDs.isEmpty)
+                }
+            }
+        }
+        .confirmationDialog(
+            "删除已选的 \(selectedIDs.count) 条下载记录？（不影响已推送到 115 的离线任务）",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("删除", role: .destructive) {
+                queue.pending.removeAll { selectedIDs.contains($0.id) }
+                queue.finished.removeAll { selectedIDs.contains($0.id) }
+                queue.failed.removeAll { selectedIDs.contains($0.id) }
+                selectedIDs = []
+                isSelecting = false
+            }
+            Button("取消", role: .cancel) {}
+        }
         .overlay {
             if queue.pending.isEmpty && queue.finished.isEmpty && queue.failed.isEmpty {
                 ContentUnavailableView("队列是空的", systemImage: "arrow.down.circle", description: Text("详情页可批量推送磁力或 ed2k"))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func selectableQueueRow(_ item: DownloadQueueStore.Item, _ state: String) -> some View {
+        if isSelecting {
+            Button {
+                if selectedIDs.contains(item.id) {
+                    selectedIDs.remove(item.id)
+                } else {
+                    selectedIDs.insert(item.id)
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: selectedIDs.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(selectedIDs.contains(item.id) ? .blue : .gray)
+                    queueRow(item.number, state == "等待推送" ? item.title : item.message, state)
+                    Spacer()
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            queueRow(item.number, state == "等待推送" ? item.title : item.message, state)
         }
     }
 

@@ -387,6 +387,19 @@ struct CollectedView: View {
     @State private var actorType: String = "all"
     @State private var isEditing = false
     @State private var selectedActors: Set<String> = []
+    @State private var showDeleteConfirm = false
+    @State private var isDeleting = false
+    @State private var resultMessage: String?
+
+    /// IDs currently listed, per kind (Build 371 multi-select for every kind).
+    private var listedIDs: [String] {
+        switch kind {
+        case .actor: return vm.actors.map(\.id)
+        case .maker, .director: return vm.people.map(\.id)
+        case .code: return vm.codes.compactMap(\.id)
+        case .series: return vm.series.map(\.id)
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -398,26 +411,50 @@ struct CollectedView: View {
         .navigationTitle("收藏的\(kind.rawValue)")
         .liquidGlassPage()
         .toolbar {
-            if kind == .actor {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if isEditing {
-                        HStack(spacing: 16) {
-                            Button("取消") {
-                                isEditing = false
+            ToolbarItem(placement: .topBarTrailing) {
+                if isEditing {
+                    HStack(spacing: 16) {
+                        Button(selectedActors.count == listedIDs.count && !listedIDs.isEmpty ? "取消全选" : "全选") {
+                            if selectedActors.count == listedIDs.count {
                                 selectedActors.removeAll()
+                            } else {
+                                selectedActors = Set(listedIDs)
                             }
-                            Button("删除") {
-                                Task { await deleteSelected() }
-                            }
-                            .disabled(selectedActors.isEmpty)
                         }
-                    } else {
-                        Button("编辑") {
-                            isEditing = true
+                        .disabled(listedIDs.isEmpty || isDeleting)
+                        Button("取消") {
+                            isEditing = false
+                            selectedActors.removeAll()
                         }
+                        .disabled(isDeleting)
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            if isDeleting { ProgressView() } else { Text("删除(\(selectedActors.count))") }
+                        }
+                        .disabled(selectedActors.isEmpty || isDeleting)
                     }
+                } else {
+                    Button("编辑") { isEditing = true }
+                        .disabled(listedIDs.isEmpty)
                 }
             }
+        }
+        .confirmationDialog(
+            "取消收藏已选的 \(selectedActors.count) 项\(kind.rawValue)？",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("删除", role: .destructive) { Task { await deleteSelected() } }
+            Button("取消", role: .cancel) {}
+        }
+        .alert("提示", isPresented: Binding(
+            get: { resultMessage != nil },
+            set: { if !$0 { resultMessage = nil } }
+        )) {
+            Button("確定", role: .cancel) {}
+        } message: {
+            Text(resultMessage ?? "")
         }
         .task { await vm.load(kind, type: actorType) }
         .onChange(of: actorType) { _, newValue in
@@ -466,17 +503,21 @@ struct CollectedView: View {
             switch kind {
             case .maker, .director:
                 ForEach(vm.people) { person in
-                    NavigationLink(person.name ?? "") { ActorDetailView(actorID: person.id) }
+                    selectableRow(id: person.id, title: person.name ?? "") {
+                        ActorDetailView(actorID: person.id)
+                    }
                 }
             case .code:
                 ForEach(vm.codes) { code in
                     if let id = code.id {
-                        NavigationLink(code.number ?? code.title ?? "") { MovieDetailView(movieID: id) }
+                        selectableRow(id: id, title: code.number ?? code.title ?? "") {
+                            MovieDetailView(movieID: id)
+                        }
                     } else { Text(code.number ?? code.title ?? "") }
                 }
             case .series:
                 ForEach(vm.series) { movie in
-                    NavigationLink(movie.displayNumber) {
+                    selectableRow(id: movie.id, title: movie.displayNumber) {
                         MovieDetailView(movieID: movie.id)
                     }
                 }
@@ -490,14 +531,66 @@ struct CollectedView: View {
         }
     }
 
-    private func deleteSelected() async {
-        // TODO: 调用批量取消收藏接口
-        for actorID in selectedActors {
-            _ = try? await JavDBSDK.shared.collectActor(actorID, collect: false)
+    @ViewBuilder
+    private func selectableRow<Destination: View>(
+        id: String, title: String, @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        if isEditing {
+            Button {
+                if selectedActors.contains(id) {
+                    selectedActors.remove(id)
+                } else {
+                    selectedActors.insert(id)
+                }
+            } label: {
+                HStack {
+                    Image(systemName: selectedActors.contains(id) ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(selectedActors.contains(id) ? .blue : .gray)
+                    Text(title).foregroundStyle(.primary)
+                    Spacer()
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(title) { destination() }
         }
-        selectedActors.removeAll()
-        isEditing = false
-        await vm.load(kind, type: actorType)
+    }
+
+    /// Build 371: official batch endpoints first, per-item fallback.
+    private func deleteSelected() async {
+        guard !isDeleting, !selectedActors.isEmpty else { return }
+        isDeleting = true
+        defer { isDeleting = false }
+        let targets = listedIDs.filter { selectedActors.contains($0) }
+        let sdk = JavDBSDK.shared
+        do {
+            switch kind {
+            case .actor:
+                do { _ = try await sdk.batchUncollectActors(ids: targets) }
+                catch {
+                    for id in targets { _ = try await sdk.collectActor(id, collect: false) }
+                }
+            case .maker, .director, .series, .code:
+                let type: String
+                let plural: String
+                switch kind {
+                case .maker: type = "maker"; plural = "makers"
+                case .director: type = "director"; plural = "directors"
+                case .series: type = "series"; plural = "series"
+                default: type = "code"; plural = "codes"
+                }
+                do { _ = try await sdk.batchUncollect(type: type, ids: targets) }
+                catch {
+                    for id in targets { _ = try await sdk.uncollectNamed(type: plural, id: id) }
+                }
+            }
+            resultMessage = "已删除 \(targets.count) 项"
+            selectedActors.removeAll()
+            isEditing = false
+            await vm.load(kind, type: actorType)
+        } catch {
+            resultMessage = "删除失败：\(error.localizedDescription)"
+        }
     }
 }
 
@@ -630,6 +723,14 @@ struct RecentViewedView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 if isSelecting {
                     HStack(spacing: 16) {
+                        Button(selectedIDs.count == vm.movies.count && !vm.movies.isEmpty ? "取消全选" : "全选") {
+                            if selectedIDs.count == vm.movies.count {
+                                selectedIDs = []
+                            } else {
+                                selectedIDs = Set(vm.movies.map(\.id))
+                            }
+                        }
+                        .disabled(vm.movies.isEmpty || isRemoving)
                         Button("取消") {
                             isSelecting = false
                             selectedIDs = []
@@ -975,6 +1076,7 @@ struct CoverTitleSettingsSection: View {
     @AppStorage("detail.showCoverTitle") private var showCoverTitle = true
     @AppStorage("javdb.cover.enhance.enabled") private var coverEnhance = false
     @AppStorage(HQPosterDiskCache.limitKey) private var hqCacheLimitMB = HQPosterDiskCache.defaultLimitMB
+    @AppStorage(ImageLine.storageKey) private var imageLineRaw = ImageLine.internationalCDN.rawValue
     @State private var hqCacheBytes = 0
     @State private var hqCacheFiles = 0
 
@@ -999,6 +1101,22 @@ struct CoverTitleSettingsSection: View {
             Text("详情显示")
         } footer: {
             Text("封面标题仅控制 App 叠加文字。清晰化默认关闭，只对 JavDB 原生封面（tp.mllsh.com / tp.spfcas.com / c0.jdbstatic.com 的 covers）做系统 Core Image 轻度锐化并缓存；不处理 DMM / Amazon / JavBus / Tenhow / TPDB / 头像等其它来源。高分辨率封面会自动跳过。")
+        }
+        Section {
+            Picker("图片线路", selection: $imageLineRaw) {
+                ForEach(ImageLine.allCases) { line in
+                    Text(line.title).tag(line.rawValue)
+                }
+            }
+            .accessibilityIdentifier("image-line-setting")
+            .onChange(of: imageLineRaw) { _, _ in
+                Task { await ImageLoader.shared.clearCache() }
+                DetailPosterResolver.invalidateCoverCaches()
+            }
+        } header: {
+            Text("网络设置")
+        } footer: {
+            Text("国际 CDN：高清封面（DMM / MGS / DUGA / Tenhow / Amazon）先经 VPS 缓存线路加载，失败自动回退直链；默认线路：始终直连图片原站。切换后清图片缓存立即生效。图片加载失败时占位图会显示失败提示，点按可重试。")
         }
         Section {
             Picker("缓存上限", selection: $hqCacheLimitMB) {

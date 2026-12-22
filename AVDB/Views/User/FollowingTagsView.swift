@@ -10,6 +10,11 @@ import SwiftUI
 struct FollowingTagsView: View {
     @StateObject private var store = FollowingTagsStore.shared
     @State private var editMode: EditMode = .inactive
+    @State private var isSelecting = false
+    @State private var selectedTagIDs: Set<Int> = []
+    @State private var showDeleteConfirm = false
+    @State private var isDeleting = false
+    @State private var resultMessage: String?
 
     var body: some View {
         Group {
@@ -39,6 +44,23 @@ struct FollowingTagsView: View {
             } else {
                 List {
                     ForEach(Array(store.tags.enumerated()), id: \.element.id) { idx, tag in
+                        if isSelecting {
+                            Button {
+                                if selectedTagIDs.contains(tag.id) {
+                                    selectedTagIDs.remove(tag.id)
+                                } else {
+                                    selectedTagIDs.insert(tag.id)
+                                }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: selectedTagIDs.contains(tag.id) ? "checkmark.circle.fill" : "circle")
+                                        .foregroundColor(selectedTagIDs.contains(tag.id) ? .blue : .gray)
+                                    Text(tag.displayName).foregroundStyle(.primary)
+                                    Spacer()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        } else {
                         NavigationLink {
                             FollowingTagDestination(tag: tag)
                         } label: {
@@ -66,6 +88,7 @@ struct FollowingTagsView: View {
                             .padding(.vertical, 3)
                         }
                         .staggerAppear(index: idx % 10)
+                        }
                     }
                     .onDelete { indexSet in
                         Task { await deleteTagsRemote(at: indexSet) }
@@ -87,10 +110,51 @@ struct FollowingTagsView: View {
         .liquidGlassList()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if !store.tags.isEmpty {
-                    EditButton()
+                if isSelecting {
+                    HStack(spacing: 16) {
+                        Button(selectedTagIDs.count == store.tags.count && !store.tags.isEmpty ? "取消全选" : "全选") {
+                            if selectedTagIDs.count == store.tags.count {
+                                selectedTagIDs = []
+                            } else {
+                                selectedTagIDs = Set(store.tags.map(\.id))
+                            }
+                        }
+                        .disabled(store.tags.isEmpty || isDeleting)
+                        Button("取消") {
+                            isSelecting = false
+                            selectedTagIDs = []
+                        }
+                        .disabled(isDeleting)
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            if isDeleting { ProgressView() } else { Text("删除(\(selectedTagIDs.count))") }
+                        }
+                        .disabled(selectedTagIDs.isEmpty || isDeleting)
+                    }
+                } else if !store.tags.isEmpty {
+                    HStack(spacing: 16) {
+                        Button("多选") { isSelecting = true }
+                        EditButton()
+                    }
                 }
             }
+        }
+        .confirmationDialog(
+            "取消关注已选的 \(selectedTagIDs.count) 个标签？",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("删除", role: .destructive) { Task { await batchDeleteTags() } }
+            Button("取消", role: .cancel) {}
+        }
+        .alert("提示", isPresented: Binding(
+            get: { resultMessage != nil },
+            set: { if !$0 { resultMessage = nil } }
+        )) {
+            Button("確定", role: .cancel) {}
+        } message: {
+            Text(resultMessage ?? "")
         }
         .environment(\.editMode, $editMode)
         .task {
@@ -98,6 +162,31 @@ struct FollowingTagsView: View {
         }
         .refreshable {
             await store.refreshFromServer()
+        }
+    }
+
+    /// Build 371: official following_tags/batch_destroy, per-item fallback.
+    private func batchDeleteTags() async {
+        guard !isDeleting, !selectedTagIDs.isEmpty else { return }
+        isDeleting = true
+        defer { isDeleting = false }
+        let targets = store.tags.map(\.id).filter { selectedTagIDs.contains($0) }
+        do {
+            do {
+                let ok = try await JavDBSDK.shared.unfollowTags(targets)
+                if !ok { throw JavDBError.apiError(action: nil, message: "批量取消关注失败") }
+            } catch {
+                for id in targets {
+                    let ok = try await JavDBSDK.shared.unfollowTag(id)
+                    if !ok { throw JavDBError.apiError(action: nil, message: "取消关注失败") }
+                }
+            }
+            for id in targets { store.remove(id) }
+            isSelecting = false
+            selectedTagIDs = []
+            resultMessage = "已删除 \(targets.count) 个标签"
+        } catch {
+            resultMessage = "删除失败：\(error.localizedDescription)"
         }
     }
 
@@ -185,8 +274,109 @@ struct FollowingTagMoviesView: View {
         })
     }
 
+    @State private var isSelecting = false
+    @State private var selectedIDs: Set<String> = []
+    @State private var showRemoveConfirm = false
+    @State private var isRemoving = false
+    @State private var resultMessage: String?
+
     var body: some View {
-        MovieGridView(title: title, viewModel: vm)
+        Group {
+            if isSelecting {
+                ScrollView {
+                    SelectableMovieGrid(
+                        movies: vm.movies,
+                        selectedIDs: selectedIDs,
+                        onToggle: { movie in
+                            if selectedIDs.contains(movie.id) {
+                                selectedIDs.remove(movie.id)
+                            } else {
+                                selectedIDs.insert(movie.id)
+                            }
+                        },
+                        onAppearLast: { _ in Task { await vm.loadMore() } }
+                    )
+                    if vm.isLoading { ProgressView().padding() }
+                }
+                .liquidGlassPage()
+                .navigationTitle("已选 \(selectedIDs.count) 部")
+                .navigationBarTitleDisplayMode(.inline)
+            } else {
+                MovieGridView(title: title, viewModel: vm)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isSelecting {
+                    HStack(spacing: 16) {
+                        Button(selectedIDs.count == vm.movies.count && !vm.movies.isEmpty ? "取消全选" : "全选") {
+                            if selectedIDs.count == vm.movies.count {
+                                selectedIDs = []
+                            } else {
+                                selectedIDs = Set(vm.movies.map(\.id))
+                            }
+                        }
+                        .disabled(vm.movies.isEmpty || isRemoving)
+                        Button("取消") {
+                            isSelecting = false
+                            selectedIDs = []
+                        }
+                        .disabled(isRemoving)
+                        Button(role: .destructive) {
+                            showRemoveConfirm = true
+                        } label: {
+                            if isRemoving { ProgressView() } else { Text("移除(\(selectedIDs.count))") }
+                        }
+                        .disabled(selectedIDs.isEmpty || isRemoving)
+                    }
+                } else {
+                    Button("编辑") {
+                        GlassHaptic.tap()
+                        isSelecting = true
+                    }
+                    .disabled(vm.movies.isEmpty)
+                }
+            }
+        }
+        .confirmationDialog(
+            "从\(title)中移除已选的 \(selectedIDs.count) 部影片？",
+            isPresented: $showRemoveConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("移除", role: .destructive) { Task { await batchRemove() } }
+            Button("取消", role: .cancel) {}
+        }
+        .alert("提示", isPresented: Binding(
+            get: { resultMessage != nil },
+            set: { if !$0 { resultMessage = nil } }
+        )) {
+            Button("確定", role: .cancel) {}
+        } message: {
+            Text(resultMessage ?? "")
+        }
+    }
+
+    /// Build 371: official batch_remove_reviews first, per-item unmark fallback.
+    private func batchRemove() async {
+        guard !isRemoving, !selectedIDs.isEmpty else { return }
+        isRemoving = true
+        defer { isRemoving = false }
+        let targets = vm.movies.map(\.id).filter { selectedIDs.contains($0) }
+        do {
+            do {
+                _ = try await JavDBSDK.shared.batchRemoveReviews(movieIDs: targets)
+            } catch {
+                for id in targets {
+                    _ = try await JavDBSDK.shared.updateMovieReview(id, status: nil)
+                }
+            }
+            vm.movies.removeAll { selectedIDs.contains($0.id) }
+            isSelecting = false
+            selectedIDs = []
+            resultMessage = "已移除 \(targets.count) 部影片"
+        } catch {
+            resultMessage = "移除失败：\(error.localizedDescription)"
+        }
     }
 }
 
