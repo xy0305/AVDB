@@ -6,7 +6,7 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '368' and pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2
+assert plist['CFBundleVersion'] == '369' and pbx.count('CURRENT_PROJECT_VERSION = 369;') == 2
 
 # Build 368: ONE bottom tab removed; remaining tabs keep order.
 chrome = (r / 'AVDB/Views/TabBarChrome.swift').read_text()
@@ -64,11 +64,11 @@ assert 'OneHistoryDestinations' in library and 'OneDetailView(seed: OneArticle.s
 
 # Release wiring.
 workflow = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 368' in workflow
+assert 'Home HQ posters App 369' in workflow
 assert 'python3 scripts/test-one308.py;' in workflow
-assert 'scripts/package-lut368.py' in workflow and 'AVDB-368-release' in workflow
-package = (r / 'scripts/package-lut368.py').read_text()
-assert "=='368'" in package and 'AVDB-unsigned-1.0.2-368-startup.ipa' in package
+assert 'scripts/package-lut369.py' in workflow and 'AVDB-369-release' in workflow
+package = (r / 'scripts/package-lut369.py').read_text()
+assert "=='369'" in package and 'AVDB-unsigned-1.0.2-369-startup.ipa' in package
 
 print('PASS one308: ONE bottom tab removed in 368; native protocol port (bootstrap/discovery/search/detail, '
       'AES+MD5, month-scan partitions, full-MP4 lines), history route, build 309 playback resilience '

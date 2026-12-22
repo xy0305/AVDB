@@ -71,3 +71,7 @@ Build 365 CI 编译失败：`Pan115PlayerView.swift:638 capturing 'async let' va
 ## Build 368 移除底栏 ONE（2026-12-17）
 
 用户要求移除底栏「ONE」标签：`AppTab` 删除 `.one`（底栏剩首頁/排行/類別/演員/糖心/我的六栏，顺序不变），`ContentView` 删除 ONE 页挂载，默认选中仍为首頁。ONE 页面与协议代码（OneView/OneCore）保留——观看历史里的 ONE 条目仍经 `OneHistoryDestinations` 打开 ONE 详情。版本号跳过 367（已在 feat/stack-vinyl-366 分支出包）用 368，避免产物名冲突。门禁 test-mcp368 增加底栏无 ONE、其余 Tab 顺序不变断言；test-one308 同步更新为 368 口径。
+
+## Build 369 VPS 封面缓存代理（2026-12-22）
+
+高清封面源（DMM/MGS/DUGA/tenhow/Amazon 白名单域名）经 VPS 封面缓存代理 `163.47.40.207:8902/cover` 下载，VPS 磁盘缓存；`ImageLoader.download` 与 `DetailPosterResolver.downloadOne` 先试代理、失败回退直链，来源/质量/占位检查仍按原 URL。门禁 test-mcp369 增加白名单、8902/cover 与回退直链契约。
