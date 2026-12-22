@@ -529,6 +529,16 @@ enum DetailPosterResolver {
     }
 
     private static func downloadOne(url: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {
+        // Build 369: whitelisted HD hosts try the VPS cover cache first;
+        // provenance/quality keep the original URL, failure falls back direct.
+        if let proxied = CoverCacheProxy.proxiedURL(for: url),
+           let hit = await downloadOneAttempt(url: proxied, sourceURL: url, timeout: timeout, derive: derive) {
+            return hit
+        }
+        return await downloadOneAttempt(url: url, sourceURL: url, timeout: timeout, derive: derive)
+    }
+
+    private static func downloadOneAttempt(url: URL, sourceURL: URL, timeout: TimeInterval, derive: Bool) async -> DecodedPoster? {
         guard timeout > 0, !Task.isCancelled else { return nil }
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
@@ -539,7 +549,7 @@ enum DetailPosterResolver {
         config.urlCache = nil
         let session = URLSession(configuration: config, delegate: PosterRedirectGuard(url: url), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let dmm = url.host?.hasSuffix("dmm.co.jp") == true
+        let dmm = sourceURL.host?.hasSuffix("dmm.co.jp") == true
         let started = ProcessInfo.processInfo.systemUptime
         var attempt = 0
         while true {
@@ -564,11 +574,11 @@ enum DetailPosterResolver {
                 data.append(byte)
             }
             try Task.checkCancellation()
-            if let h = url.host?.lowercased(), h == JavDBConstants.imageCDNHost || h == JavDBConstants.legacyImageCDNHost {
+            if let h = sourceURL.host?.lowercased(), h == JavDBConstants.imageCDNHost || h == JavDBConstants.legacyImageCDNHost {
                 data = JavDBSignature.decryptImage(data)
             }
             return await Task.detached(priority: .utility) {
-                decode(data: data, sourceURL: url.absoluteString, derive: derive)
+                decode(data: data, sourceURL: sourceURL.absoluteString, derive: derive)
             }.value
         } catch {
             // Timeouts / dropped connections on DMM: one retry inside the same budget.

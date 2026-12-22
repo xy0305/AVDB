@@ -12,6 +12,33 @@ import CoreImage
 import CryptoKit
 import SwiftUI
 
+/// Build 369: VPS cover-cache proxy for whitelisted HD cover hosts.
+/// The phone-to-LA round trip plus per-candidate probing made detail HD
+/// posters slow; the user's VPS caches each cover on disk after the first
+/// fetch. Only the transport URL changes: provenance labels, placeholder
+/// checks and quality scoring keep using the original URL, and any proxy
+/// failure falls back to the direct link.
+public enum CoverCacheProxy {
+    static let hosts: Set<String> = [
+        "awsimgsrc.dmm.co.jp", "pics.dmm.co.jp", "image.mgstage.com",
+        "pic.duga.jp", "www.tenhow.net",
+        "m.media-amazon.com", "images-na.ssl-images-amazon.com",
+    ]
+
+    /// Proxy URL for a whitelisted original, nil for everything else.
+    static func proxiedURL(for url: URL) -> URL? {
+        guard url.scheme == "https", let host = url.host?.lowercased(),
+              hosts.contains(host) else { return nil }
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = "163.47.40.207"
+        components.port = 8902
+        components.path = "/cover"
+        components.queryItems = [URLQueryItem(name: "u", value: url.absoluteString)]
+        return components.url
+    }
+}
+
 /// 图片加载错误
 public enum ImageLoaderError: Error {
     case downloadFailed
@@ -601,6 +628,16 @@ public actor ImageLoader {
     }
 
     private static func download(_ url: URL, userAgent: String, timeout: TimeInterval = 20) async throws -> Data {
+        // Build 369: whitelisted HD hosts go through the VPS cover cache
+        // first; any failure falls back to the direct link unchanged.
+        if let proxied = CoverCacheProxy.proxiedURL(for: url),
+           let data = try? await downloadDirect(proxied, userAgent: userAgent, timeout: timeout) {
+            return data
+        }
+        return try await downloadDirect(url, userAgent: userAgent, timeout: timeout)
+    }
+
+    private static func downloadDirect(_ url: URL, userAgent: String, timeout: TimeInterval) async throws -> Data {
         try Task.checkCancellation()
         var request = URLRequest(url: url)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
