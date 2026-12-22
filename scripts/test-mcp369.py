@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build 368 gate (366 MCP/stack/startup contracts + ONE tab removal): MCP server + card-stack list mode.
+"""Build 369 gate (366 MCP/stack/startup contracts + ONE tab removal): MCP server + card-stack list mode.
 
 MCP: AVDB is a read-only MCP server over Streamable HTTP (POST /mcp,
 JSON-RPC 2.0: initialize/ping/tools/list/tools/call), NWListener
@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '368' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '369' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 369;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 368' in wf
-assert 'scripts/package-lut368.py' in wf and 'AVDB-368-release' in wf
-assert '  mcp-368:' in wf and wf.count('python3 scripts/test-mcp368.py') >= 2
-pkg = (r / 'scripts/package-lut368.py').read_text()
-assert "=='368'" in pkg and 'AVDB-unsigned-1.0.2-368-startup.ipa' in pkg
+assert 'Home HQ posters App 369' in wf
+assert 'scripts/package-lut369.py' in wf and 'AVDB-369-release' in wf
+assert '  mcp-369:' in wf and wf.count('python3 scripts/test-mcp369.py') >= 2
+pkg = (r / 'scripts/package-lut369.py').read_text()
+assert "=='369'" in pkg and 'AVDB-unsigned-1.0.2-369-startup.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
@@ -85,7 +85,7 @@ movie_grid = (r / 'AVDB/Views/Components/MovieGridView.swift').read_text()
 assert 'MoviePosterGrid(movies: viewModel.movies' in movie_grid
 
 doc = (r / 'Build361-MCP.md').read_text()
-for needle in ('MCP', '堆叠', '只读', 'Bearer', '368'):
+for needle in ('MCP', '堆叠', '只读', 'Bearer', '369'):
     assert needle in doc, needle
 
 # Build 364 compile-fix contracts: 363 merged MovieStackView's header into
@@ -123,7 +123,7 @@ assert 'o.isSecondOpen = true' in player
 assert 'o.preferredForwardBufferDuration = 1.5' in player
 assert 'PlaybackStartupLog.firstFrame()' in player
 
-# Build 368: ONE bottom tab removed; other tabs keep order; ONE page code
+# Build 369: ONE bottom tab removed; other tabs keep order; ONE page code
 # retained for playback-history destinations.
 chrome = (r / 'AVDB/Views/TabBarChrome.swift').read_text()
 assert 'case home, rankings, categories, actors, tangxin, me' in chrome
@@ -134,4 +134,14 @@ content = (r / 'AVDB/Views/ContentView.swift').read_text()
 assert 'OneRootView()' not in content
 assert 'selectedTab: AppTab = .home' in content
 
-print('PASS mcp+stack+startup+one-tab-removal 368 contract')
+print('PASS mcp+stack+startup+one-tab-removal 369 contract')
+
+# Build 369: Instabox HD cover proxy acceleration contracts.
+img_src = (r / 'AVDB/Services/ImageLoader.swift').read_text()
+dpr_src = (r / 'AVDB/Services/DetailPosterResolver.swift').read_text()
+assert 'public enum InstaboxCoverProxy' in img_src
+assert '8765-agq3ml763i3ricth4ouechseaa.instabox.tech' in img_src
+assert '8765-agq3mignnzplzo4vbyqrfoldtq.instabox.tech' in img_src
+assert 'InstaboxCoverProxy.shouldAccelerate(url)' in img_src
+assert 'InstaboxCoverProxy.shouldAccelerate(url)' in dpr_src
+assert 'www.tenhow.net' not in img_src.split('acceleratedHosts')[1].split(']')[0]

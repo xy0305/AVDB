@@ -22,17 +22,17 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '368' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 368;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '369' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 369;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 368' in wf and 'feat/list-paging-repeat-346' in wf
+assert 'Home HQ posters App 369' in wf and 'feat/list-paging-repeat-346' in wf
 assert 'feat/western-actor-ranking-345' in wf and 'feat/list-tabbar-clearance-344' in wf
 assert wf.count('python3 scripts/test-list-paging-repeat346.py') == 5  # dedicated job + zzt-ranking list + remove-javverse/detail-api jobs + release regressions
 assert wf.count('python3 scripts/test-western-actor-ranking345.py') == 5  # the 345 gate keeps its 5 run lines
-assert 'scripts/package-lut368.py' in wf and 'AVDB-368-release' in wf and 'AVDB-345-release' not in wf
-pkg = (r/'scripts/package-lut368.py').read_text()
-assert "=='368'" in pkg and 'AVDB-unsigned-1.0.2-368-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut369.py' in wf and 'AVDB-369-release' in wf and 'AVDB-345-release' not in wf
+pkg = (r/'scripts/package-lut369.py').read_text()
+assert "=='369'" in pkg and 'AVDB-unsigned-1.0.2-369-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  list-paging-repeat-346:' in wf and '  western-actor-ranking-345:' in wf
 
 doc = (r/'Build346-ListPagingRepeat.md').read_text()

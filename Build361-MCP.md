@@ -71,3 +71,7 @@ Build 365 CI 编译失败：`Pan115PlayerView.swift:638 capturing 'async let' va
 ## Build 368 移除底栏 ONE（2026-12-17）
 
 用户要求移除底栏「ONE」标签：`AppTab` 删除 `.one`（底栏剩首頁/排行/類別/演員/糖心/我的六栏，顺序不变），`ContentView` 删除 ONE 页挂载，默认选中仍为首頁。ONE 页面与协议代码（OneView/OneCore）保留——观看历史里的 ONE 条目仍经 `OneHistoryDestinations` 打开 ONE 详情。版本号跳过 367（已在 feat/stack-vinyl-366 分支出包）用 368，避免产物名冲突。门禁 test-mcp368 增加底栏无 ONE、其余 Tab 顺序不变断言；test-one308 同步更新为 368 口径。
+
+## Build 369 (Instabox HD Cover Acceleration)
+- Added `InstaboxCoverProxy` in `AVDB/Services/ImageLoader.swift` and integrated into `ImageLoader.download` and `DetailPosterResolver.downloadOne`.
+- Routes DMM (`awsimgsrc.dmm.co.jp`, `pics.dmm.co.jp`) and MGS (`image.mgstage.com`) HD covers through Instabox caching reverse proxies (`sandbox-1` primary, `avdb` failover) with HTTP/2 connection pooling, 90s failed-node cooldown, and automatic direct upstream fallback. Tenhow remains direct.
