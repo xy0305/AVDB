@@ -6,6 +6,9 @@ import SwiftUI
 struct DetailPlayPill: View {
     var title: String
     var progress: Double?
+    /// Build 374: slightly shorter pill so the row below the full portrait
+    /// cover clears the bottom tab bar / reviews panel (approved mock).
+    var compact: Bool = false
 
     var body: some View {
         HStack(spacing: 5) {
@@ -18,7 +21,7 @@ struct DetailPlayPill: View {
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.65), radius: 2, y: 1)
         .padding(.horizontal, 12)
-        .frame(minWidth: 96, idealWidth: 112, maxWidth: .infinity, minHeight: 48)
+        .frame(minWidth: 96, idealWidth: 112, maxWidth: .infinity, minHeight: compact ? 40 : 48)
         // Build 335: home-style Liquid Glass capsule. Through Build 334 this
         // was intentionally a clear capsule with a white outline; the user
         // asked for the same liquid glass as the home floating chrome.

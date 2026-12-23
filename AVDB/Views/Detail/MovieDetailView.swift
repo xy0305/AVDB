@@ -252,7 +252,7 @@ struct MovieDetailView: View {
             Color.clear.frame(height: 76)
         }
         .overlay(alignment: .bottom) {
-            if let movie = vm.movie, !ProcessInfo.processInfo.arguments.contains("--detail-hero-fixture") || ProcessInfo.processInfo.arguments.contains("--long-detail-title") {
+            if let movie = vm.movie, !ProcessInfo.processInfo.arguments.contains("--detail-hero-fixture") || ProcessInfo.processInfo.arguments.contains("--long-detail-title") || ProcessInfo.processInfo.arguments.contains("--detail-hero-reviews-panel") {
                 DraggableReviewsPanel(
                     movieID: movie.id,
                     total: movie.commentsCount ?? 0,
@@ -506,95 +506,137 @@ struct MovieDetailView: View {
         .accessibilityHidden(true)
     }
 
+    /// Build 374: the portrait cover is shown complete, at full width, down to
+    /// its own bottom edge (Build 372/373 clipped the shifted cover's bottom at
+    /// the old hero frame and faded it into the tint). Its height follows the
+    /// displayed artwork's aspect ratio.
+    private func portraitCoverHeight(image: UIImage?, width: CGFloat, fallback: CGFloat) -> CGFloat {
+        guard let image, image.size.width > 0, image.size.height > 0 else { return fallback }
+        return width * image.size.height / image.size.width
+    }
+
+    /// Build 374: below the sharp cover, the cover's own bottom artwork is
+    /// mirrored downward and blurred (same idea as the Build 373 top
+    /// continuation), so the metadata and actions sit on the cover's colours
+    /// instead of a flat band with a hard cut. It starts exactly at the sharp
+    /// cover's bottom edge, never over the sharp artwork, and dissolves into
+    /// the page background at the bottom of the hero.
+    private func portraitHeroBottomContinuation(image: UIImage, width: CGFloat,
+                                                coverHeight: CGFloat, coverBottom: CGFloat) -> some View {
+        let blurRadius: CGFloat = 16
+        // Flipping about the centre keeps the content inside the layout bounds;
+        // after the flip the image's bottom row is its top row. Offsetting down
+        // by coverBottom puts that row on the cover's bottom edge.
+        let mirrored = Image(uiImage: image).resizable()
+            .frame(width: width, height: coverHeight)
+            .scaleEffect(x: 1, y: -1, anchor: .center)
+            .offset(y: coverBottom)
+            .blur(radius: blurRadius, opaque: true)
+        return ZStack(alignment: .top) {
+            mirrored
+        }
+        .frame(width: width, alignment: .top)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .clipped()
+        .mask(alignment: .top) {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: coverBottom)
+                Rectangle().fill(.black)
+            }
+        }
+        .mask(alignment: .bottom) {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 90)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     private func portraitHero(_ movie: Movie, art: DetailPosterArtwork?) -> some View {
         let tint = art?.tint ?? UIColor(red: 0.16, green: 0.16, blue: 0.18, alpha: 1)
         let geometry = DetailPortraitGeometry(availableSize: layoutSize, isPad: AdaptiveLayout.isPad)
         let width = geometry.width
         let imageHeight = geometry.imageHeight
-        let titleTop = geometry.titleTop
         // Build 372: the portrait page ignores the top safe area, so the sharp
         // cover used to start under the notch / Dynamic Island. Shift the sharp
-        // cover down by the device's own top safe-area inset. The bottom of the
-        // shifted cover is clipped by the unchanged hero frame.
+        // cover down by the device's own top safe-area inset.
         // Build 373: the strip above is filled by portraitHeroTopContinuation.
+        // Build 374: the sharp cover is no longer clipped at the old hero
+        // frame; it runs to its own bottom edge at full width.
         let topInset = portraitHeroTopInset
-        return ZStack(alignment: .top) {
-            portraitHeroTopBackdrop(tint: tint)
-                .frame(width: width, height: imageHeight, alignment: .top)
-                .clipped()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            Group {
-                if let art {
-                    Image(uiImage: aiCover.display(art.image)).resizable().scaledToFill()
-                } else {
-                    Color(tint).overlay(alignment: .top) {
-                        ProgressView().tint(.white.opacity(0.65)).padding(.top, 120)
-                    }
-                }
-            }
-            .frame(width: width, height: imageHeight, alignment: .top)
-            .clipped()
-            .offset(y: topInset)
-            .frame(width: width, height: imageHeight, alignment: .top)
-            .clipped()
-            .contentShape(Rectangle())
-            .onTapGesture { if art != nil, aiCover.viewerTapAllowed { showCoverViewer = true } }
-            .modifier(AICoverPressToCompare(model: aiCover))
-            .accessibilityHidden(true)
-            .accessibilityIdentifier("detail-hero-artwork")
-            // Build 373: drawn above the sharp cover so the blurred continuation
-            // can fade down across the safe-area boundary into the artwork.
-            if let art, topInset > 0 {
-                portraitHeroTopContinuation(image: aiCover.display(art.image), width: width,
-                                            imageHeight: imageHeight, topInset: topInset)
-            }
-            LinearGradient(stops: [
-                .init(color: .clear, location: 0.36),
-                .init(color: Color(tint).opacity(0.24), location: 0.57),
-                .init(color: Color(tint).opacity(0.83), location: 0.86),
-                .init(color: Color(tint), location: 1)
-            ], startPoint: .top, endPoint: .bottom)
-            .frame(height: imageHeight + 30)
-            .allowsHitTesting(false)   // Build 286: taps / long-press reach the cover underneath.
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if showCoverTitle {
-                        DetailReadableTitle(title: movie.displayTitle,
-                                            identifier: art == nil ? "resolving-hero-title" : "portrait-hero-title",
-                                            font: .system(size: portraitTitleSize * (AdaptiveLayout.isPad ? 1.24 : 1), weight: .bold),
-                                            collapsedLines: 2,
-                                            showTranslate: TitleTranslator.needsTranslation(
-                                                title: movie.title ?? "", originTitle: movie.originTitle))
-                            .shadow(color: .black.opacity(0.25), radius: 8)
-                            .padding(.horizontal, 32)
-                        // Build 351: the translated title rides under the
-                        // original once the plot translation has run.
-                        if vm.showingTranslation, let translated = vm.translatedTitle, !translated.isEmpty {
-                            Text(translated)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white.opacity(0.85))
-                                .padding(.horizontal, 32)
-                                .padding(.top, 6)
-                                .accessibilityIdentifier("portrait-hero-title-zh")
+        let displayImage: UIImage? = art.map { aiCover.display(art.image) }
+        let coverHeight = portraitCoverHeight(image: displayImage, width: width, fallback: imageHeight)
+        let coverBottom = topInset + coverHeight
+        return VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                portraitHeroTopBackdrop(tint: tint)
+                    .frame(width: width, height: coverBottom, alignment: .top)
+                    .clipped()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                Group {
+                    if let displayImage {
+                        Image(uiImage: displayImage).resizable()
+                    } else {
+                        Color(tint).overlay(alignment: .top) {
+                            ProgressView().tint(.white.opacity(0.65)).padding(.top, 120)
                         }
                     }
-                    portraitMetadata(movie)
-                        .padding(.horizontal, 18).padding(.top, 16)
-                    // Build 286: AI 增强 sits under the metadata row, never on top of the cover art.
-                    if art != nil, AICoverMetaChip.visible(aiCover) {
-                        AICoverMetaChip(model: aiCover) { showCoverViewer = true }
-                            .padding(.horizontal, 18).padding(.top, 10)
-                            .transition(.opacity)
+                }
+                .frame(width: width, height: coverHeight, alignment: .top)
+                .clipped()
+                .offset(y: topInset)
+                .contentShape(Rectangle())
+                .onTapGesture { if art != nil, aiCover.viewerTapAllowed { showCoverViewer = true } }
+                .modifier(AICoverPressToCompare(model: aiCover))
+                .accessibilityHidden(true)
+                .accessibilityIdentifier("detail-hero-artwork")
+                // Build 373: drawn above the sharp cover so the blurred continuation
+                // can fade down across the safe-area boundary into the artwork.
+                if let displayImage, topInset > 0 {
+                    portraitHeroTopContinuation(image: displayImage, width: width,
+                                                imageHeight: coverHeight, topInset: topInset)
+                }
+            }
+            .frame(width: width, height: coverBottom, alignment: .top)
+            .clipped()
+
+            // Build 374: metadata and the action row sit below the sharp cover,
+            // on the mirrored blurred continuation. No bottom fade covers the art.
+            VStack(alignment: .leading, spacing: 0) {
+                portraitMetadata(movie)
+                    .padding(.horizontal, 18).padding(.top, 10)
+                // Build 286: AI 增强 sits under the metadata row, never on top of the cover art.
+                if art != nil, AICoverMetaChip.visible(aiCover) {
+                    AICoverMetaChip(model: aiCover) { showCoverViewer = true }
+                        .padding(.horizontal, 18).padding(.top, 10)
+                        .transition(.opacity)
+                }
+                portraitControls(movie)
+                    .padding(.horizontal, 18).padding(.top, 10)
+                if showCoverTitle {
+                    DetailReadableTitle(title: movie.displayTitle,
+                                        identifier: art == nil ? "resolving-hero-title" : "portrait-hero-title",
+                                        font: .system(size: portraitTitleSize * (AdaptiveLayout.isPad ? 1.24 : 1), weight: .bold),
+                                        collapsedLines: 2,
+                                        showTranslate: TitleTranslator.needsTranslation(
+                                            title: movie.title ?? "", originTitle: movie.originTitle))
+                        .shadow(color: .black.opacity(0.25), radius: 8)
+                        .padding(.horizontal, 32).padding(.top, 18)
+                    // Build 351: the translated title rides under the
+                    // original once the plot translation has run.
+                    if vm.showingTranslation, let translated = vm.translatedTitle, !translated.isEmpty {
+                        Text(translated)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .padding(.horizontal, 32)
+                            .padding(.top, 6)
+                            .accessibilityIdentifier("portrait-hero-title-zh")
                     }
                 }
-                // Lower the entire control row to the reference's ~64% viewport
-                // anchor. This is a minimum, never a fixed height or an overlay:
-                // expanded / accessibility titles grow and push controls down.
-                .frame(minHeight: max(0, geometry.controlsTop - titleTop - 18),
-                       alignment: .bottom)
-                portraitControls(movie)
-                    .padding(.horizontal, 18).padding(.top, 18)
                 if let summary = movie.summary, !summary.isEmpty {
                     Text(summary).font(.subheadline).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -615,12 +657,16 @@ struct MovieDetailView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("portrait-hero-resources")
             }
-            .padding(.top, titleTop)
             .padding(.bottom, 10)
+        }
+        .background(alignment: .top) {
+            if let displayImage {
+                portraitHeroBottomContinuation(image: displayImage, width: width,
+                                               coverHeight: coverHeight, coverBottom: coverBottom)
+            }
         }
         .foregroundStyle(.white)
         .frame(width: width)
-
     }
 
 
@@ -733,7 +779,7 @@ struct MovieDetailView: View {
             GlassHaptic.tap()
             playPrimary()
         } label: {
-            DetailPlayPill(title: resume?.compact ?? "播放", progress: resume?.progress)
+            DetailPlayPill(title: resume?.compact ?? "播放", progress: resume?.progress, compact: true)
         }
         .buttonStyle(.plain)
         .contextMenu { playMenu }
@@ -760,6 +806,7 @@ struct MovieDetailView: View {
                 Image(systemName: "rectangle.stack.badge.plus")
                     .font(.system(size: 21, weight: .regular))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
+                    .frame(height: 36)   // Build 374: slightly shorter row
             }.accessibilityLabel("存入清单")
             posterAction(vm.reviewStatus == "want_watch" ? "heart.fill" : "heart", label: "想看") {
                 Task { await vm.setReviewStatus("want_watch") }
@@ -790,6 +837,7 @@ struct MovieDetailView: View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 23, weight: .regular))
                 .frame(width: 44, height: 44).contentShape(Rectangle())
+                .frame(height: 36)   // Build 374: slightly shorter row below the full cover; 44 pt hit shape kept
         }.buttonStyle(.plain)
             .contentShape(Rectangle())
             .accessibilityLabel(label)
@@ -799,7 +847,12 @@ struct MovieDetailView: View {
     private static func neutralHeroArtwork(wide: Bool) -> DetailPosterArtwork? {
         guard !wide else { return nil }
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 700, height: 1000), format: format).image { ctx in
+        // Build 374: screenshot-only portrait fixture with the MFYD-211 cover
+        // aspect (1170x1830) and a bright frame plus bottom bands, so the full
+        // bottom edge and the mirrored continuation below it can be checked.
+        let bottomProbe = ProcessInfo.processInfo.arguments.contains("--detail-hero-bottom-bands")
+        let fixtureSize = bottomProbe ? CGSize(width: 700, height: 1095) : CGSize(width: 700, height: 1000)
+        let image = UIGraphicsImageRenderer(size: fixtureSize, format: format).image { ctx in
             UIColor(red: 0.48, green: 0.36, blue: 0.29, alpha: 1).setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 700, height: 1000))
             UIColor(red: 0.74, green: 0.60, blue: 0.41, alpha: 1).setFill()
             ctx.cgContext.fillEllipse(in: CGRect(x: 170, y: 100, width: 360, height: 360))
@@ -821,6 +874,27 @@ struct MovieDetailView: View {
                 }
                 UIColor(red: 0.90, green: 0.90, blue: 0.92, alpha: 1).setFill()
                 ctx.fill(CGRect(x: 0, y: 70, width: 700, height: 24))
+            }
+            if bottomProbe {
+                let h = fixtureSize.height
+                let bands: [UIColor] = [
+                    UIColor(red: 0.30, green: 0.55, blue: 0.80, alpha: 1),
+                    UIColor(red: 0.35, green: 0.70, blue: 0.45, alpha: 1),
+                    UIColor(red: 0.95, green: 0.75, blue: 0.30, alpha: 1),
+                    UIColor(red: 0.85, green: 0.30, blue: 0.25, alpha: 1),
+                ]
+                for (i, color) in bands.enumerated() {
+                    color.setFill()
+                    ctx.fill(CGRect(x: CGFloat(i) * 175, y: h - 110, width: 175, height: 110))
+                }
+                // Bright frame on all four edges: the bottom line must be visible.
+                UIColor(red: 0.95, green: 0.95, blue: 0.97, alpha: 1).setStroke()
+                let frame = UIBezierPath(rect: CGRect(x: 5, y: 5, width: 690, height: h - 10))
+                frame.lineWidth = 10
+                frame.stroke()
+                let label = "BOTTOM EDGE" as NSString
+                label.draw(at: CGPoint(x: 230, y: h - 80), withAttributes: [
+                    .font: UIFont.boldSystemFont(ofSize: 52), .foregroundColor: UIColor.white])
             }
         }
         return DetailPosterArtwork(image: image, backdrop: image, tint: UIColor(red: 0.59, green: 0.50, blue: 0.45, alpha: 1), provenance: PosterProvenance(source: "fixture://neutral"))

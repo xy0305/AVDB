@@ -25,7 +25,13 @@ struct ContentView: View {
         } else if ProcessInfo.processInfo.arguments.contains("--online-subtitle-fixture") {
             OnlineSubtitleFixtureView()
         } else if ProcessInfo.processInfo.arguments.contains("--detail-hero-fixture") {
-            NavigationStack { DetailHeroFixtureGallery() }.modifier(SceneLayoutReader())
+            if ProcessInfo.processInfo.arguments.contains("--detail-hero-with-tabbar") {
+                // Build 374: screenshot-only host that shows the production
+                // floating tab bar under the portrait detail fixture.
+                DetailHeroTabBarFixtureHost().modifier(SceneLayoutReader())
+            } else {
+                NavigationStack { DetailHeroFixtureGallery() }.modifier(SceneLayoutReader())
+            }
         } else if ProcessInfo.processInfo.arguments.contains("--detail-auth-fixture") {
             let isAuth = !ProcessInfo.processInfo.arguments.contains("--detail-auth-network")
             NavigationStack {
@@ -96,3 +102,15 @@ struct ContentView: View {
     ContentView()
         .environmentObject(AppState())
 }
+
+#if DEBUG
+/// Build 374: screenshot-only host (launch argument --detail-hero-with-tabbar).
+private struct DetailHeroTabBarFixtureHost: View {
+    @State private var selection: AppTab = .rankings
+    var body: some View {
+        FloatingTabContainer(selection: $selection) {
+            NavigationStack { DetailHeroFixtureGallery() }
+        }
+    }
+}
+#endif

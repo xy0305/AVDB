@@ -18,7 +18,9 @@ assert 'AICover' not in chrome and 'aiCover' not in chrome, '286: nothing AI in 
 assert 'AICoverHeroControl' not in detail + views, '286: old over-the-art hero control removed'
 assert hero.index('portraitMetadata(movie)') < hero.index('AICoverMetaChip(model: aiCover)') < hero.index('portraitControls(movie)'), '286: chip sits under the metadata row'
 assert 'AICoverMetaChip.visible(aiCover)' in hero and '.modifier(AICoverPressToCompare(model: aiCover))' in hero and 'aiCover.viewerTapAllowed' in hero, '286: cover long-press compare, tap guard'
-assert '.frame(height: imageHeight + 30)\n            .allowsHitTesting(false)' in hero, '286: gradient passes touches to the cover'
+# Build 374: the bottom tint gradient over the cover is removed (full cover shown);
+# the blurred continuation below the cover must still pass touches through.
+assert 'portraitHeroBottomContinuation(' in hero and '.allowsHitTesting(false)' in hero, '286/374: continuation passes touches through'
 assert 'VStack(spacing: 0)' in viewer and 'GeometryReader' in viewer and '.clipped()' in viewer and 'AICoverBadge()' not in viewer, '286: viewer chrome stacked around (not over) the image'
 assert '长按封面也可对比原图' in views and '1_600_000_000' in views and '长按封面可查看原图' in views
 assert 'aiCover.display(art.image)' in detail and 'AICoverViewer(image: art.image, model: aiCover)' in detail, 'hero + fullscreen viewer'
@@ -34,7 +36,7 @@ assert (model / 'Manifest.json').exists(), 'bundled Core ML model'
 weights = sum(p.stat().st_size for p in model.rglob('*') if p.is_file())
 assert 10e6 < weights < 95e6, f'model size {weights}'
 assert 'AvbaseHQExtras.extras(products: products, number: number)' in meta and 'isHQStoreJacket(source)' in loader and 'DMMJacketOnly.shared.observe' in resolver
-assert plist['CFBundleVersion'] == '373' and pbx.count('CURRENT_PROJECT_VERSION = 373;') == 2
+assert plist['CFBundleVersion'] == '374' and pbx.count('CURRENT_PROJECT_VERSION = 374;') == 2
 swiftc = shutil.which('swiftc')
 if not swiftc:
     if os.environ.get('CI'): sys.exit('swiftc missing')
