@@ -567,7 +567,12 @@ struct MovieDetailView: View {
         // Build 374: the sharp cover is no longer clipped at the old hero
         // frame; it runs to its own bottom edge at full width.
         let topInset = portraitHeroTopInset
-        let displayImage: UIImage? = art.map { aiCover.display(art.image) }
+        let displayImage: UIImage?
+        if let art {
+            displayImage = aiCover.display(art.image)
+        } else {
+            displayImage = nil
+        }
         let coverHeight = portraitCoverHeight(image: displayImage, width: width, fallback: imageHeight)
         let coverBottom = topInset + coverHeight
         return VStack(spacing: 0) {
