@@ -609,44 +609,50 @@ private struct CollectedActorGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, spacing: 16) {
             ForEach(vm.actors) { actor in
-                Button {
-                    if isEditing {
+                if isEditing {
+                    Button {
                         if selectedActors.contains(actor.id) {
                             selectedActors.remove(actor.id)
                         } else {
                             selectedActors.insert(actor.id)
                         }
+                    } label: {
+                        actorCell(actor, editing: true)
                     }
-                } label: {
+                    .buttonStyle(.plain)
+                } else {
                     NavigationLink {
                         ActorDetailView(actorID: actor.id)
                     } label: {
-                        VStack(spacing: 8) {
-                            ZStack(alignment: .topTrailing) {
-                                ActorAvatarArtwork(actor: actor, contentMode: .fill)
-                                    .frame(width: 110, height: 110)
-                                    .clipped()
-                                    .liquidCover(cornerRadius: 12)
-                                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                if isEditing {
-                                    Image(systemName: selectedActors.contains(actor.id) ? "checkmark.circle.fill" : "circle")
-                                        .foregroundColor(selectedActors.contains(actor.id) ? .blue : .gray)
-                                        .padding(6)
-                                }
-                            }
-                            Text(actor.displayName)
-                                .font(.caption)
-                                .lineLimit(1)
-                                .foregroundColor(.primary)
-                        }
-                        .frame(width: 110)
+                        actorCell(actor, editing: false)
                     }
-                    .disabled(isEditing)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .padding()
+    }
+
+    private func actorCell(_ actor: Actor, editing: Bool) -> some View {
+        VStack(spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                ActorAvatarArtwork(actor: actor, contentMode: .fill)
+                    .frame(width: 110, height: 110)
+                    .clipped()
+                    .liquidCover(cornerRadius: 12)
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                if editing {
+                    Image(systemName: selectedActors.contains(actor.id) ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(selectedActors.contains(actor.id) ? .blue : .gray)
+                        .padding(6)
+                }
+            }
+            Text(actor.displayName)
+                .font(.caption)
+                .lineLimit(1)
+                .foregroundColor(.primary)
+        }
+        .frame(width: 110)
     }
 }
 

@@ -501,6 +501,7 @@ struct TagMoviesView: View {
 enum CatalogSource {
     case latest
     case magnets
+    case playable
     case rankings
 }
 
@@ -571,7 +572,7 @@ struct CatalogListView: View {
         self.title = title
         self.source = source
         _catalog = State(initialValue: type == .censored ? .all : type)
-        _filter = State(initialValue: source == .magnets ? .magnets : .all)
+        _filter = State(initialValue: source == .magnets ? .magnets : (source == .playable ? .playable : .all))
         _vm = StateObject(wrappedValue: CatalogListViewModel(fetch: { query, page in
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("--catalog-navigation-fixture") {

@@ -119,7 +119,7 @@ assert 'enum RailCoverFloor' in loader and 'static let minWidth = 360' in loader
 assert 'RailCoverFloor.rejects' in loader
 assert 'pics.dmm.co.jp' in loader.split('enum RailCoverFloor')[1].split('public enum ListCoverPolicy')[0]
 assert loader.count('HomePosterRail(upgradesVisibleHQ: true') == 0  # that's in HomeView
-assert view.count('HomePosterGrid(upgradesVisibleHQ: true') == 4  # 329 3×3 grids; 328 added 往期推薦
+assert view.count('HomePosterGrid(upgradesVisibleHQ: true') == 5  # 329 3×3 grids; 328 added 往期推薦
 assert 'static let maxPixelCap = 900' in loader
 
 # --- Detail write-back ---

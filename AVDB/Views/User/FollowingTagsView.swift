@@ -274,6 +274,25 @@ struct FollowingTagMoviesView: View {
         })
     }
 
+    var body: some View {
+        MovieGridView(title: title, viewModel: vm)
+    }
+}
+
+/// 我想看 / 我看過的：多选与批量移除（修正 Build 371 误挂在 FollowingTagMoviesView 的问题）。
+struct ReviewMoviesView: View {
+    let title: String
+    let status: String
+    @StateObject private var vm: MovieListViewModel
+
+    init(title: String, status: String) {
+        self.title = title
+        self.status = status
+        _vm = StateObject(wrappedValue: MovieListViewModel { page in
+            try await JavDBSDK.shared.reviewMovies(status: status, page: page, limit: 24)
+        })
+    }
+
     @State private var isSelecting = false
     @State private var selectedIDs: Set<String> = []
     @State private var showRemoveConfirm = false
@@ -356,7 +375,7 @@ struct FollowingTagMoviesView: View {
         }
     }
 
-    /// Build 371: official batch_remove_reviews first, per-item unmark fallback.
+    /// Official batch_remove_reviews first, per-item unmark fallback.
     private func batchRemove() async {
         guard !isRemoving, !selectedIDs.isEmpty else { return }
         isRemoving = true
@@ -377,23 +396,5 @@ struct FollowingTagMoviesView: View {
         } catch {
             resultMessage = "移除失败：\(error.localizedDescription)"
         }
-    }
-}
-
-struct ReviewMoviesView: View {
-    let title: String
-    let status: String
-    @StateObject private var vm: MovieListViewModel
-
-    init(title: String, status: String) {
-        self.title = title
-        self.status = status
-        _vm = StateObject(wrappedValue: MovieListViewModel { page in
-            try await JavDBSDK.shared.reviewMovies(status: status, page: page, limit: 24)
-        })
-    }
-
-    var body: some View {
-        MovieGridView(title: title, viewModel: vm)
     }
 }

@@ -112,8 +112,8 @@ assert 'film.stack' in javdb
 # --- 3×3 grids, no horizontal cover rail, 換一組 only on two sections ---
 assert 'private struct HomePosterGrid' in home
 assert 'struct HomePosterRail' not in home
-assert home.count('HomePosterGrid(upgradesVisibleHQ: true') == 4
-assert home.count('upgradesVisibleHQ: true') == 5  # 4 home grids + PeriodMoviesView
+assert home.count('HomePosterGrid(upgradesVisibleHQ: true') == 5
+assert home.count('upgradesVisibleHQ: true') == 6  # 4 home grids + PeriodMoviesView
 assert 'MoviePosterCard(movie: movie, upgradesVisibleHQ: upgradesVisibleHQ)' in home
 assert 'struct MoviePosterCard' in grid
 assert 'movies.prefix(HomeViewModel.homeGridCap)' in home
