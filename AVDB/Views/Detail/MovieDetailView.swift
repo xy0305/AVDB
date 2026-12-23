@@ -451,19 +451,59 @@ struct MovieDetailView: View {
         return max(0, inset)
     }
 
-    /// Build 372: same blurred, tinted cover as `detailBackground`, drawn behind
-    /// the sharp hero cover so the strip above it still looks full-bleed.
-    @ViewBuilder
-    private func portraitHeroTopBackdrop(art: DetailPosterArtwork?, tint: UIColor) -> some View {
-        if let art {
-            ZStack {
-                Color(art.tint)
-                Image(uiImage: art.backdrop).resizable().scaledToFill().opacity(0.22)
-                Color(art.tint).opacity(0.65)
+    /// Build 373: plain fill behind the hero while the cover is still loading
+    /// (the Build 372 tinted backdrop is replaced by the mirrored continuation).
+    private func portraitHeroTopBackdrop(tint: UIColor) -> some View {
+        Color(tint)
+    }
+
+    /// Build 373: the strip above the shifted sharp cover is the cover's own top,
+    /// mirrored upward and blurred, and it fades down across the safe-area
+    /// boundary into the sharp cover so the hard edge disappears.
+    /// Blur ~7 pt and fade ~26 pt follow the approved mock.
+    private func portraitHeroTopContinuation(image: UIImage, width: CGFloat,
+                                             imageHeight: CGFloat, topInset: CGFloat) -> some View {
+        let blurRadius: CGFloat = 7
+        let fadeLength: CGFloat = 26
+        // Mirroring keeps the artwork continuous at the boundary: the row just
+        // above it is the same row as the sharp cover's top row.
+        // Flipping about the centre keeps the content inside the layout bounds;
+        // shifting up by (imageHeight - topInset) puts the image's top edge on
+        // the safe-area boundary.
+        let mirrored = Image(uiImage: image).resizable().scaledToFill()
+            .frame(width: width, height: imageHeight, alignment: .top)
+            .scaleEffect(x: 1, y: -1, anchor: .center)
+            .offset(y: topInset - imageHeight)
+            .blur(radius: blurRadius, opaque: true)
+        // Blurred copy of the sharp cover itself, only below the boundary, so the
+        // fade below the boundary dissolves blurred artwork into sharp artwork.
+        let belowBoundary = Image(uiImage: image).resizable().scaledToFill()
+            .frame(width: width, height: imageHeight, alignment: .top)
+            .clipped()
+            .offset(y: topInset)
+            .blur(radius: blurRadius, opaque: true)
+            .mask(alignment: .top) {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: topInset)
+                    Color.black
+                }
             }
-        } else {
-            Color(tint)
+        return ZStack(alignment: .top) {
+            mirrored
+            belowBoundary
         }
+        .frame(width: width, height: imageHeight, alignment: .top)
+        .clipped()
+        .mask(alignment: .top) {
+            VStack(spacing: 0) {
+                Color.black.frame(height: topInset)
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: fadeLength)
+                Color.clear
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func portraitHero(_ movie: Movie, art: DetailPosterArtwork?) -> some View {
@@ -474,12 +514,12 @@ struct MovieDetailView: View {
         let titleTop = geometry.titleTop
         // Build 372: the portrait page ignores the top safe area, so the sharp
         // cover used to start under the notch / Dynamic Island. Shift the sharp
-        // cover down by the device's own top safe-area inset and paint the
-        // existing blurred, tinted cover backdrop in the strip above it. The
-        // bottom of the shifted cover is clipped by the unchanged hero frame.
+        // cover down by the device's own top safe-area inset. The bottom of the
+        // shifted cover is clipped by the unchanged hero frame.
+        // Build 373: the strip above is filled by portraitHeroTopContinuation.
         let topInset = portraitHeroTopInset
         return ZStack(alignment: .top) {
-            portraitHeroTopBackdrop(art: art, tint: tint)
+            portraitHeroTopBackdrop(tint: tint)
                 .frame(width: width, height: imageHeight, alignment: .top)
                 .clipped()
                 .allowsHitTesting(false)
@@ -503,6 +543,12 @@ struct MovieDetailView: View {
             .modifier(AICoverPressToCompare(model: aiCover))
             .accessibilityHidden(true)
             .accessibilityIdentifier("detail-hero-artwork")
+            // Build 373: drawn above the sharp cover so the blurred continuation
+            // can fade down across the safe-area boundary into the artwork.
+            if let art, topInset > 0 {
+                portraitHeroTopContinuation(image: aiCover.display(art.image), width: width,
+                                            imageHeight: imageHeight, topInset: topInset)
+            }
             LinearGradient(stops: [
                 .init(color: .clear, location: 0.36),
                 .init(color: Color(tint).opacity(0.24), location: 0.57),
@@ -759,6 +805,23 @@ struct MovieDetailView: View {
             ctx.cgContext.fillEllipse(in: CGRect(x: 170, y: 100, width: 360, height: 360))
             UIColor(red: 0.21, green: 0.27, blue: 0.31, alpha: 1).setFill()
             ctx.cgContext.fill(CGRect(x: 130, y: 500, width: 440, height: 500))
+            // Build 373: screenshot-only bands across the top of the neutral
+            // fixture, so the mirrored, blurred top continuation is visible.
+            // Never used by the app outside this debug launch argument.
+            if ProcessInfo.processInfo.arguments.contains("--detail-hero-top-bands") {
+                let bands: [UIColor] = [
+                    UIColor(red: 0.85, green: 0.30, blue: 0.25, alpha: 1),
+                    UIColor(red: 0.95, green: 0.75, blue: 0.30, alpha: 1),
+                    UIColor(red: 0.30, green: 0.55, blue: 0.80, alpha: 1),
+                    UIColor(red: 0.35, green: 0.70, blue: 0.45, alpha: 1),
+                ]
+                for (i, color) in bands.enumerated() {
+                    color.setFill()
+                    ctx.fill(CGRect(x: CGFloat(i) * 175, y: 0, width: 175, height: 70))
+                }
+                UIColor(red: 0.90, green: 0.90, blue: 0.92, alpha: 1).setFill()
+                ctx.fill(CGRect(x: 0, y: 70, width: 700, height: 24))
+            }
         }
         return DetailPosterArtwork(image: image, backdrop: image, tint: UIColor(red: 0.59, green: 0.50, blue: 0.45, alpha: 1), provenance: PosterProvenance(source: "fixture://neutral"))
     }
