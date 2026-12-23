@@ -92,6 +92,19 @@ enum AITranslationEndpoint {
         }
         return URL(string: base + "/chat/completions")
     }
+
+    /// Build 377 model refresh: same base and /v1 rule as chat completions,
+    /// ending in /models. A full ".../chat/completions" address becomes
+    /// ".../models" on the same path.
+    static func modelsURL(baseURL: String, appendV1: Bool) -> URL? {
+        guard let base = normalizeBaseURL(baseURL) else { return nil }
+        if base.lowercased().hasSuffix("/chat/completions") {
+            return URL(string: String(base.dropLast("/chat/completions".count)) + "/models")
+        }
+        guard let chat = chatCompletionsURL(baseURL: baseURL, appendV1: appendV1)?.absoluteString,
+              chat.hasSuffix("/chat/completions") else { return nil }
+        return URL(string: String(chat.dropLast("/chat/completions".count)) + "/models")
+    }
 }
 
 @MainActor final class XAISettings: ObservableObject {
@@ -103,16 +116,23 @@ enum AITranslationEndpoint {
     private let modelKey = "avdb.xai.model"
     private let baseURLKey = "avdb.aiTranslation.baseURL"
     private let appendV1Key = "avdb.aiTranslation.appendV1"
+    private let modelListKey = "avdb.aiTranslation.modelList"
+    private let modelListSourceKey = "avdb.aiTranslation.modelListSource"
     @Published private(set) var configured = false
     @Published private(set) var model: String
     @Published private(set) var baseURL: String
     @Published private(set) var appendV1: Bool
+    /// Last successfully fetched model ids, and the models endpoint they came from.
+    @Published private(set) var modelList: [String]
+    @Published private(set) var modelListSource: String
     init(store: ExternalTokenStore = XAITranslationKeyStore(), defaults: UserDefaults = .standard) {
         self.store = store
         self.defaults = defaults
         model = defaults.string(forKey: modelKey) ?? Self.defaultModel
         baseURL = defaults.string(forKey: baseURLKey) ?? Self.defaultBaseURL
         appendV1 = (defaults.object(forKey: appendV1Key) as? Bool) ?? true
+        modelList = defaults.stringArray(forKey: modelListKey) ?? []
+        modelListSource = defaults.string(forKey: modelListSourceKey) ?? ""
         configured = ((try? store.read()) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
     func currentKey() -> String? {
@@ -142,6 +162,20 @@ enum AITranslationEndpoint {
         try store.clear()
         configured = false
     }
+    /// Called only after a successful, non-empty refresh.
+    func storeModelList(_ ids: [String], source: String) {
+        modelList = ids
+        modelListSource = source
+        defaults.set(ids, forKey: modelListKey)
+        defaults.set(source, forKey: modelListSourceKey)
+    }
+    /// Pick a listed model. Keeps the stored key untouched.
+    func selectModel(_ id: String) {
+        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        model = trimmed
+        defaults.set(model, forKey: modelKey)
+    }
 }
 
 enum AITranslationConfigError: LocalizedError {
@@ -157,6 +191,8 @@ struct XAISettingsView: View {
     @State private var appendV1 = true
     @State private var status = ""
     @State private var testing = false
+    @State private var refreshing = false
+    @State private var modelListStatus = ""
     private var previewURL: String {
         AITranslationEndpoint.chatCompletionsURL(baseURL: baseURL, appendV1: appendV1)?.absoluteString ?? "地址无效"
     }
@@ -178,6 +214,24 @@ struct XAISettingsView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("xai-model")
+                Button(refreshing ? "正在刷新模型…" : "刷新模型列表") { refreshModels() }
+                    .disabled(refreshing)
+                    .accessibilityIdentifier("ai-translation-refresh-models")
+                if !settings.modelList.isEmpty {
+                    NavigationLink {
+                        AITranslationModelListView(current: model) { picked in
+                            model = picked
+                            settings.selectModel(picked)
+                        }
+                    } label: {
+                        LabeledContent("从列表选择模型", value: "\(settings.modelList.count) 个")
+                    }
+                    .accessibilityIdentifier("ai-translation-model-list")
+                }
+                if !modelListStatus.isEmpty {
+                    Text(modelListStatus).font(.caption).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("ai-translation-model-list-status")
+                }
                 LabeledContent("请求地址") {
                     Text(previewURL).font(.caption).foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing)
@@ -231,6 +285,73 @@ struct XAISettingsView: View {
         .navigationTitle("AI 翻译（自定义 API）")
         .onAppear { model = settings.model; baseURL = settings.baseURL; appendV1 = settings.appendV1 }
         .onDisappear { key = "" }
+        .task {
+            // Build 377: refresh all available models automatically when the page opens.
+            if !settings.configured && key.isEmpty { return }
+            refreshModels()
+        }
+    }
+
+    /// Uses the key typed in the field, otherwise the saved key, plus the
+    /// address and /v1 switch as currently shown. Failure, an empty list or
+    /// an unsupported response keeps the current model, the previous list
+    /// and the saved key, and shows a short error.
+    private func refreshModels() {
+        guard !refreshing else { return }
+        let typedKey = key
+        let rawBase = baseURL
+        let append = appendV1
+        refreshing = true
+        modelListStatus = ""
+        Task {
+            do {
+                let ids = try await XAITranslationService.fetchModels(enteredKey: typedKey, baseURL: rawBase, appendV1: append)
+                settings.storeModelList(ids, source: AITranslationEndpoint.modelsURL(baseURL: rawBase, appendV1: append)?.absoluteString ?? "")
+                modelListStatus = "已获取 \(ids.count) 个模型"
+            } catch {
+                modelListStatus = "刷新模型失败：" + error.localizedDescription + "（保留当前模型和原列表）"
+            }
+            refreshing = false
+        }
+    }
+}
+
+/// Every model id returned by the last successful refresh. Tapping one selects it.
+struct AITranslationModelListView: View {
+    @ObservedObject private var settings = XAISettings.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    let current: String
+    let onPick: (String) -> Void
+    private var shown: [String] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return q.isEmpty ? settings.modelList : settings.modelList.filter { $0.localizedCaseInsensitiveContains(q) }
+    }
+    var body: some View {
+        List(shown, id: \.self) { id in
+            Button {
+                onPick(id)
+                dismiss()
+            } label: {
+                HStack {
+                    Text(id).foregroundStyle(.primary)
+                    Spacer()
+                    if id == current { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                }
+            }
+        }
+        .searchable(text: $query, prompt: "筛选模型")
+        .navigationTitle("选择模型")
+    }
+}
+
+enum AITranslationModelsError: LocalizedError {
+    case http(Int), empty
+    var errorDescription: String? {
+        switch self {
+        case .http(let code): return code == 404 || code == 405 ? "该服务不提供模型列表（HTTP \(code)），可手动填写模型" : "HTTP \(code)"
+        case .empty: return "返回的模型列表为空"
+        }
     }
 }
 
@@ -340,6 +461,49 @@ enum XAITranslationService {
               let choices = payload["choices"] as? [[String: Any]],
               let message = choices.first?["message"] as? [String: Any] else { throw XAITranslationError.schema }
         return (messageContent(message["content"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// GET the OpenAI-compatible models endpoint. The key is sent only in the
+    /// Authorization header and never logged or included in errors.
+    @MainActor
+    static func fetchModels(enteredKey: String, baseURL: String, appendV1: Bool) async throws -> [String] {
+        let typed = enteredKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let apiKey = typed.isEmpty ? XAISettings.shared.currentKey() : typed else { throw XAITranslationError.notConfigured }
+        guard let url = AITranslationEndpoint.modelsURL(baseURL: baseURL, appendV1: appendV1) else { throw AITranslationConfigError.invalidBaseURL }
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.httpMethod = "GET"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw AITranslationModelsError.http((response as? HTTPURLResponse)?.statusCode ?? -1)
+        }
+        let ids = parseModelIDs(data)
+        guard !ids.isEmpty else { throw AITranslationModelsError.empty }
+        return ids
+    }
+
+    /// {"data":[{"id":...}]} is the OpenAI shape; also accepts {"models":[...]},
+    /// a bare array, and string entries. Duplicates removed, order kept.
+    static func parseModelIDs(_ data: Data) -> [String] {
+        guard let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
+        var raw: [Any] = []
+        if let array = json as? [Any] { raw = array }
+        else if let object = json as? [String: Any] {
+            raw = (object["data"] as? [Any]) ?? (object["models"] as? [Any]) ?? []
+        }
+        var seen = Set<String>()
+        var ids: [String] = []
+        for entry in raw {
+            let id: String?
+            if let s = entry as? String { id = s }
+            else if let o = entry as? [String: Any] { id = (o["id"] as? String) ?? (o["name"] as? String) }
+            else { id = nil }
+            guard let value = id?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty, !seen.contains(value) else { continue }
+            seen.insert(value)
+            ids.append(value)
+        }
+        return ids
     }
 
     @MainActor
