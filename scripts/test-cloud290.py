@@ -12,7 +12,7 @@ detail = (r / 'AVDB/Views/Detail/MovieDetailView.swift').read_text()
 app = (r / 'AVDB/AVDBApp.swift').read_text()
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
 pl = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
-for s in ['covers.xy0305.kdns.fr', 'avdb-covers.yxu83821.workers.dev', 'static let prefix = "nomos1"', 'fetchTimeout: TimeInterval = 2.5',
+for s in ['covers.xy0305.kdns.fr', 'avdb-covers.yxu83821.workers.dev', 'static let prefix = "plksr1"', 'fetchTimeout: TimeInterval = 2.5',
           'X-AVDB-Key', 'maxUploadBytes = 3 * 1024 * 1024', 'case 507: return .quotaFull', 'urlCache = nil', 'priority: .utility']:
     assert s in core, s
 for s in ['client.fetch(name: name)', 'AICoverEncoder.encode', 'uploads.enqueue', 'kCGImageDestinationLossyCompressionQuality: quality',

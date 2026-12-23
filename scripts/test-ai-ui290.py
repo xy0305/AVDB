@@ -12,7 +12,7 @@ stand_in = out / 'cloud_standin_1512x2152.jpg'
 subprocess.run(['sips', '-z', '2152', '1512', str(fixture), '--out', str(stand_in)], check=True, capture_output=True)
 logs = {'fast': out / 'mock-fast.jsonl', 'slow': out / 'mock-slow.jsonl'}
 for l in logs.values(): l.unlink(missing_ok=True)
-pre = f'nomos1/IPX-706_378x538.jpg={stand_in}'
+pre = f'plksr1/IPX-706_378x538.jpg={stand_in}'
 mw = str(r / 'scripts/cloud290/mock_worker.py')
 servers = [subprocess.Popen([sys.executable, mw, '8791', 'test-key', '--log', str(logs['fast']), '--preload', pre]),
            subprocess.Popen([sys.executable, mw, '8792', 'test-key', '--delay', '1.5', '--log', str(logs['slow']), '--preload', pre])]
@@ -56,6 +56,6 @@ status = {'device': device['name'], 'exit': code, 'shots': sorted(named),
 print(json.dumps({k: status[k] for k in ('exit', 'shots', 'mock_requests')}, ensure_ascii=False, indent=1))
 print('PUTs:', [(p['path'], p['bytes'], p['type']) for p in puts])
 ok = code == 0 and any('IPX-706-MISS_378x538' in p['path'] and 0 < p['bytes'] <= 3 * 1024 * 1024 for p in puts) \
-     and any(g['path'].endswith('/nomos1/IPX-706_378x538.jpg') for g in gets) \
+     and any(g['path'].endswith('/plksr1/IPX-706_378x538.jpg') for g in gets) \
      and any(q['method'] == 'HEAD' for q in reqs['slow'])
 print('PASS ai-ui290' if ok else 'FAIL ai-ui290'); raise SystemExit(0 if ok else 1)

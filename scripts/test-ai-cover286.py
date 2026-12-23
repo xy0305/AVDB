@@ -34,9 +34,9 @@ for f in ['AICoverPolicy.swift', 'AICoverSREngine.swift', 'AICoverEnhancer.swift
 model = ROOT / 'AVDB/Resources/CoverSR.mlpackage'
 assert (model / 'Manifest.json').exists(), 'bundled Core ML model'
 weights = sum(p.stat().st_size for p in model.rglob('*') if p.is_file())
-assert 10e6 < weights < 95e6, f'model size {weights}'
+assert 4e6 < weights < 95e6, f'model size {weights}'
 assert 'AvbaseHQExtras.extras(products: products, number: number)' in meta and 'isHQStoreJacket(source)' in loader and 'DMMJacketOnly.shared.observe' in resolver
-assert plist['CFBundleVersion'] == '375' and pbx.count('CURRENT_PROJECT_VERSION = 375;') == 2
+assert plist['CFBundleVersion'] == '376' and pbx.count('CURRENT_PROJECT_VERSION = 376;') == 2
 swiftc = shutil.which('swiftc')
 if not swiftc:
     if os.environ.get('CI'): sys.exit('swiftc missing')

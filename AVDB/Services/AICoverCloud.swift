@@ -13,8 +13,8 @@ import FoundationNetworking
 enum AICoverCloudConfig {
     static let primary = URL(string: "https://covers.xy0305.kdns.fr")!
     static let fallback = URL(string: "https://avdb-covers.yxu83821.workers.dev")!
-    /// One prefix per (model, params). 4xNomosWebPhoto esrgan x4, tile 128, fp16, v1 → `nomos1`.
-    static let prefix = "nomos1"
+    /// One prefix per (model, params). VIPSL PLKSR-Rep (NTIRE 2026 #1) x4, tile 128, fp16, v1 → `plksr1`.
+    static let prefix = "plksr1"
     static let maxUploadBytes = 3 * 1024 * 1024
     static let fetchTimeout: TimeInterval = 2.5          // HEAD (hit/miss decision) budget
     static let downloadTimeout: TimeInterval = 15        // GET body budget after a confirmed hit

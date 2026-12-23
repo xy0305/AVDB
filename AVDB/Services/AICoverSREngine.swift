@@ -12,7 +12,7 @@ enum AICoverSRError: Error, Equatable {
 
 final class AICoverSREngine: @unchecked Sendable {
     /// Bump when the bundled model changes: invalidates the disk cache.
-    static let modelVersion = "4xNomosWebPhoto_esrgan-x4-t128-fp16-v1"
+    static let modelVersion = "VIPSL-PLKSR-Rep-NTIRE2026-x4-t128-fp16-v1"
     static let resourceName = "CoverSR"
 
     let model: MLModel

@@ -39,7 +39,7 @@ func unitTests() async {
     check(AICoverCloudName.make(number: "FC2 PPV/12 34", width: 1, height: 2, fallbackHash: "x") == "FC2-PPV-12-34_1x2", "name sanitized to [A-Za-z0-9._-]")
     check(AICoverCloudName.make(number: nil, width: 3, height: 4, fallbackHash: "DEADbeef00") == "hdeadbeef00_3x4", "hash fallback without 番号")
     check(AICoverCloudName.valid(AICoverCloudName.make(number: String(repeating: "A", count: 200), width: 1000, height: 1000, fallbackHash: "")), "long names stay ≤ 80 chars")
-    check(AICoverCloudName.path("IPX-706_378x538", ext: "jpg") == "/v1/cover/nomos1/IPX-706_378x538.jpg", "path uses model prefix nomos1")
+    check(AICoverCloudName.path("IPX-706_378x538", ext: "jpg") == "/v1/cover/plksr1/IPX-706_378x538.jpg", "path uses model prefix plksr1")
 
     // fetch: hit
     let hit = MockTransport { r in
