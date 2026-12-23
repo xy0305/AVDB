@@ -301,7 +301,7 @@ struct UserView: View {
                         XAISettingsView()
                     } label: {
                         HStack {
-                            Label("AI 翻译（xAI）", systemImage: "translate")
+                            Label("AI 翻译（自定义 API）", systemImage: "translate")
                             Spacer()
                             Text(XAISettings.shared.configured ? "已设置" : "未设置")
                                 .font(.caption)
