@@ -532,11 +532,15 @@ public struct Movie: Decodable, Identifiable, Hashable {
 
     /// 播放角标。官方 `play_subtitle` 经常是 1/0，不是文案。
     public var playBadge: String? {
+        let playable = canPlay == true || playSubtitle == "1" || playSubtitle == "true"
+        if isLTXCrack && playable {
+            return "LTX可播放"
+        }
         if let s = playSubtitle, !s.isEmpty,
            s != "0", s != "1", s != "true", s != "false" {
             return s
         }
-        if canPlay == true || playSubtitle == "1" || playSubtitle == "true" {
+        if playable {
             return hasCnsub == true ? "中字可播放" : "可播放"
         }
         return nil

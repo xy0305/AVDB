@@ -59,6 +59,7 @@ enum JAVDBPalette {
     static let magnetGreen = Color(red: 0.20, green: 0.62, blue: 0.38)
     static let cnsubOrange = Color(red: 0.90, green: 0.55, blue: 0.12)
     static let playRed = Color(red: 0.78, green: 0.22, blue: 0.28)
+    static let ltxGold = Color(red: 0.96, green: 0.78, blue: 0.24)
     static let chipGray = Color(.systemGray6)
     static let chipSelected = Color.accentColor
 }
@@ -447,13 +448,14 @@ struct MoviePosterCard: View {
                     }
                     .overlay(alignment: .bottomTrailing) {
                         if let badge = movie.playBadge {
+                            let isLTX = badge == "LTX可播放"
                             GlassChip(
                                 text: badge,
-                                tint: badge.contains("中字") ? JAVDBPalette.cnsubOrange : JAVDBPalette.playRed,
+                                tint: isLTX ? JAVDBPalette.ltxGold : (badge.contains("中字") ? JAVDBPalette.cnsubOrange : JAVDBPalette.playRed),
                                 font: .caption2.weight(.semibold),
-                                foreground: .white,
+                                foreground: isLTX ? .black : .white,
                                 compact: true,
-                                tintStrength: 0.66
+                                tintStrength: isLTX ? 0.92 : 0.66
                             )
                             .padding(5)
                             .allowsHitTesting(false)

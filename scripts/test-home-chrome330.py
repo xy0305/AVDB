@@ -48,7 +48,7 @@ assert 'playbackRankings(filterBy: "high_score", period: "daily", page: 1)' in h
 assert 'static let playbackHeroCap = 10' in home
 assert 'static let homeGridCap = 9' in home
 assert 'private static let columns = 3' in home
-assert home.count('HomePosterGrid(upgradesVisibleHQ: true') == 4
+assert home.count('HomePosterGrid(upgradesVisibleHQ: true') == 5
 assert '.blur(' not in home.split('private struct HomeHeroPage: View {')[1].split('private struct HomeHeroMoreButton')[0]
 assert 'static let crossfadeDuration: TimeInterval = 0.45' in resolver
 assert 'static let liveSREnabled = false' in resolver

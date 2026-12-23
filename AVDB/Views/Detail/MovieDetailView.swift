@@ -1397,23 +1397,23 @@ struct MovieDetailView: View {
         .task(id: externalSettings.revision) { await vm.loadMagnets() }
     }
 
-    /// 磁链排序方式（@AppStorage 记住选择）。
+    /// 磁链排序方式（@AppStorage 记住选择；对齐官方 1.9.46 五项排序与文案）。
     private enum MagnetSortOrder: String, CaseIterable, Identifiable {
         case `default`
         case dateDesc
         case sizeDesc
         case sizeAsc
-        case filesDesc
+        case filesAsc
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
-            case .default: return "默认"
-            case .dateDesc: return "日期新→旧"
-            case .sizeDesc: return "大小大→小"
-            case .sizeAsc: return "大小小→大"
-            case .filesDesc: return "文件数多→少"
+            case .default: return "預設排序"
+            case .dateDesc: return "日期（新→舊）"
+            case .sizeDesc: return "文件大小（大→小）"
+            case .sizeAsc: return "文件大小（小→大）"
+            case .filesAsc: return "文件數（少→多）"
             }
         }
     }
@@ -1480,9 +1480,19 @@ struct MovieDetailView: View {
                             }
                         }
                     } label: {
-                        Label(sortOrder.title, systemImage: "arrow.up.arrow.down")
-                            .font(.caption)
+                        HStack(spacing: 4) {
+                            Text(sortOrder.title)
+                                .font(.caption.weight(.medium))
+                                .lineLimit(1)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color(.systemGray5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
+                    .accessibilityIdentifier("magnet-sort-menu")
                     .disabled(magnets.count < 2)
                 }
                 Picker("类型", selection: $filterRaw) {
@@ -1529,11 +1539,11 @@ struct MovieDetailView: View {
                     return Self.isBefore(
                         key: Self.normalizedBytes(lhs.element), other: Self.normalizedBytes(rhs.element),
                         offset: lhs.offset, otherOffset: rhs.offset, ascending: true)
-                case .filesDesc:
+                case .filesAsc:
                     return Self.isBefore(
                         key: lhs.element.filesCount.map(Double.init),
                         other: rhs.element.filesCount.map(Double.init),
-                        offset: lhs.offset, otherOffset: rhs.offset, ascending: false)
+                        offset: lhs.offset, otherOffset: rhs.offset, ascending: true)
                 }
             }.map(\.element)
         }

@@ -32,6 +32,7 @@ struct HomeView: View {
     @State private var goHot = false
     @State private var goLatest = false
     @State private var goMagnets = false
+    @State private var goPlayable = false
     @State private var goArticles = false
     @State private var goReviews = false
     @State private var goSeries = false
@@ -56,7 +57,7 @@ struct HomeView: View {
 
     /// Home root is on screen (nothing pushed from it).
     private var atRoot: Bool {
-        openMovie == nil && ![goSearch, goRankings, goHot, goLatest, goMagnets, goArticles, goReviews,
+        openMovie == nil && ![goSearch, goRankings, goHot, goLatest, goMagnets, goPlayable, goArticles, goReviews,
                               goSeries, goMakers, goDirectors, goDailyDraw, goLucky, goWatchLater, goUpdates,
                               goChallenge, goPast, goFollowManage, goFollowing].contains(true)
     }
@@ -128,6 +129,9 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $goMagnets) {
                 CatalogListView(title: "近期磁鏈更新", source: .magnets)
+            }
+            .navigationDestination(isPresented: $goPlayable) {
+                CatalogListView(title: "近期可播放更新", source: .playable)
             }
             .navigationDestination(isPresented: $goArticles) {
                 ArticlesView()
@@ -215,6 +219,8 @@ struct HomeView: View {
                             top250Banner(m)
                                 .padding(.top, 26)
                             magnetSection(m)
+                                .padding(.top, 26)
+                            recentPlayableSection(m)
                                 .padding(.top, 26)
                             followingSection(m)
                                 .padding(.top, 26)
@@ -402,6 +408,20 @@ struct HomeView: View {
             }
             homeListStatus(vm.magnetsState, hasItems: !vm.magnets.isEmpty, placeholder: .rail(m)) {
                 Task { await vm.retry(.magnets) }
+            }
+        }
+    }
+
+    private func recentPlayableSection(_ m: HomeMetrics) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HomeRailHeader(title: "近期可播放更新", padding: m.padding,
+                           titleIdentifier: "home-playable-header",
+                           more: { goPlayable = true })
+            if !vm.recentPlayable.isEmpty {
+                HomePosterGrid(upgradesVisibleHQ: true, movies: vm.recentPlayable, metrics: m) { openMovie = $0 }
+            }
+            homeListStatus(vm.recentPlayableState, hasItems: !vm.recentPlayable.isEmpty, placeholder: .rail(m)) {
+                Task { await vm.retry(.recentPlayable) }
             }
         }
     }
@@ -616,7 +636,10 @@ private struct HomeMovieSnapshot: Codable {
     let score: Double?
     let rating: Double?
     let release_date: String?
+    struct CrackModelSnapshot: Codable { let key: String }
     let magnets_count: Int?
+    let first_magnets: String?
+    let crack_model: CrackModelSnapshot?
     let can_play: Bool?
     let play_subtitle: String?
     let has_cnsub: Bool?
@@ -640,6 +663,8 @@ private struct HomeMovieSnapshot: Codable {
         rating = movie.rating
         release_date = movie.releaseDate
         magnets_count = movie.magnetsCount
+        first_magnets = movie.firstMagnets
+        crack_model = movie.crackModelKey.map { CrackModelSnapshot(key: $0) }
         can_play = movie.canPlay
         play_subtitle = movie.playSubtitle
         has_cnsub = movie.hasCnsub
@@ -664,11 +689,13 @@ final class HomeViewModel: ObservableObject {
     @Published var playback: [Movie] = []
     @Published var latest: [Movie] = []
     @Published var magnets: [Movie] = []
+    @Published var recentPlayable: [Movie] = []
     @Published private(set) var recommendedState: HomeListState = .loading
     @Published private(set) var playbackState: HomeListState = .loading
     @Published private(set) var latestState: HomeListState = .loading
     @Published private(set) var magnetsState: HomeListState = .loading
-    enum Section: CaseIterable { case recommended, playback, latest, magnets }
+    @Published private(set) var recentPlayableState: HomeListState = .loading
+    enum Section: CaseIterable { case recommended, playback, latest, magnets, recentPlayable }
     static let playbackHeroCap = 10
     /// Home page poster grids are 3×3; full lists are opened via 「>」 / 更多.
     static let homeGridCap = 9
@@ -676,6 +703,7 @@ final class HomeViewModel: ObservableObject {
     private let playbackLoader = HomeListLoader<HomeMovieSnapshot>()
     private let latestLoader = HomeListLoader<HomeMovieSnapshot>()
     private let magnetsLoader = HomeListLoader<HomeMovieSnapshot>()
+    private let recentPlayableLoader = HomeListLoader<HomeMovieSnapshot>()
     private var loadGeneration = UUID()
     private var context: String?
     private let unresolvedAccountID = UUID().uuidString
@@ -699,7 +727,12 @@ final class HomeViewModel: ObservableObject {
         if ProcessInfo.processInfo.arguments.contains("--poster-navigation-fixture") {
             latest = (1...9).map { Movie(id: "fixture-\($0)", number: "TEST-\($0)", title: "Neutral film \($0)", coverURL: "fixture://poster/\($0)") }
             magnets = (1...9).map { Movie(id: "magnet-\($0)", number: "TEST-M\($0)", title: "Neutral magnet \($0)", coverURL: "fixture://poster/\($0)") }
-            latestState = .loaded; magnetsState = .loaded; recommendedState = .empty
+            recentPlayable = (1...9).compactMap { idx -> Movie? in
+                let crack = idx % 2 == 1 ? #","crack_model":{"key":"ltx","name":"LTX"}"# : ""
+                let json = #"{"id":"playable-\#(idx)","number":"TEST-P\#(idx)","title":"Neutral playable \#(idx)","cover_url":"fixture://poster/\#(idx)","can_play":true\#(crack)}"#
+                return try? JSONDecoder().decode(Movie.self, from: Data(json.utf8))
+            }
+            latestState = .loaded; magnetsState = .loaded; recentPlayableState = .loaded; recommendedState = .empty
             playbackState = .empty
             if ProcessInfo.processInfo.arguments.contains("--home326-fixture")
                 || ProcessInfo.processInfo.arguments.contains("--home325-fixture")
@@ -715,10 +748,15 @@ final class HomeViewModel: ObservableObject {
                 recommended = (1...12).map { Movie(id: "past-\($0)", number: "TEST-P\($0)", title: "Neutral past film \($0)", coverURL: "fixture://poster/\($0)") }
                 latest = (1...9).map { Movie(id: "fixture-\($0)", number: "TEST-\($0)", title: "Neutral film \($0)", coverURL: "fixture://poster/\($0)") }
                 magnets = (1...9).map { Movie(id: "magnet-\($0)", number: "TEST-M\($0)", title: "Neutral magnet \($0)", coverURL: "fixture://poster/\($0)") }
+                recentPlayable = (1...9).compactMap { idx -> Movie? in
+                    let crack = idx % 2 == 1 ? #","crack_model":{"key":"ltx","name":"LTX"}"# : ""
+                    let json = #"{"id":"playable-\#(idx)","number":"TEST-P\#(idx)","title":"Neutral playable \#(idx)","cover_url":"fixture://poster/\#(idx)","can_play":true\#(crack)}"#
+                    return try? JSONDecoder().decode(Movie.self, from: Data(json.utf8))
+                }
                 followTags = [FollowingTag.fixtureHome]
                 selectedFollowTag = followTags.first
                 following = (1...9).map { Movie(id: "follow-\($0)", number: "TEST-F\($0)", title: "Neutral follow film \($0)", coverURL: "fixture://poster/thumb147-\($0)") }
-                latestState = .loaded; magnetsState = .loaded
+                latestState = .loaded; magnetsState = .loaded; recentPlayableState = .loaded
                 if !HeroCoverStore.appCallsSuspended { HeroCoverStore.shared.start(movies: playback, currentIndex: 0) }
             }
             return
@@ -733,10 +771,11 @@ final class HomeViewModel: ObservableObject {
         playbackLoader.cancel(clear: changedContext)
         latestLoader.cancel(clear: changedContext)
         magnetsLoader.cancel(clear: changedContext)
+        recentPlayableLoader.cancel(clear: changedContext)
         if changedContext {
             for task in hqPrefetchTasks.values { task.cancel() }
             hqPrefetchTasks = [:]
-            recommended = []; playback = []; latest = []; magnets = []
+            recommended = []; playback = []; latest = []; magnets = []; recentPlayable = []
         }
         latestPage = 1
         magnetPage = 2
@@ -792,9 +831,11 @@ final class HomeViewModel: ObservableObject {
         case .playback: loader = playbackLoader
         case .latest: loader = latestLoader
         case .magnets: loader = magnetsLoader
+        case .recentPlayable: loader = recentPlayableLoader
         }
         let query = section == .recommended ? "/movies/recommend?page=1" :
             section == .playback ? "/rankings/playback?filter_by=high_score&period=daily&page=1" :
+            section == .recentPlayable ? "/movies?page=1&limit=9&type=all&filter_by=can_play&sort_by=update&home=playable" :
             "/movies?page=\(page)&limit=9&type=all&filter_by=can_play&sort_by=update&home=\(section == .magnets ? "magnets" : "latest")"
         let key = HomeListKey(base: JavDBConstants.baseURL,
                               accountID: cacheAccountID, query: query)
@@ -811,6 +852,8 @@ final class HomeViewModel: ObservableObject {
                 result = Array((try await sdk.playbackRankings(filterBy: "high_score", period: "daily", page: 1)).prefix(Self.playbackHeroCap))
             case .latest, .magnets:
                 result = try await sdk.latestMovies(page: page, limit: 9, type: "all", filterBy: "can_play", sortBy: "update")
+            case .recentPlayable:
+                result = try await sdk.latestMovies(page: 1, limit: 9, type: "all", filterBy: "can_play", sortBy: "update")
             }
             let items = section == .magnets ? result.filter { ($0.magnetsCount ?? 0) > 0 } : result
             // A genuinely empty magnet response is empty, not a copy of another section.
@@ -834,6 +877,7 @@ final class HomeViewModel: ObservableObject {
                 if !HeroCoverStore.appCallsSuspended { HeroCoverStore.shared.start(movies: movies, currentIndex: 0) }
             case .latest: previous = self.latest; self.latest = movies; self.latestState = state
             case .magnets: previous = self.magnets; self.magnets = movies; self.magnetsState = state
+            case .recentPlayable: previous = self.recentPlayable; self.recentPlayable = movies; self.recentPlayableState = state
             }
             if !movies.isEmpty, movies != previous {
                 self.startHQPrefetch(movies, section: String(describing: section))
