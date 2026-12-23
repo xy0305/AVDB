@@ -13,8 +13,7 @@ for name, src in [('AICoverPolicy.swift', policy), ('AICoverEnhancer.swift', enh
 assert '设备温度较高' not in policy and 'case .hot' not in policy and ', hot,' not in policy
 for f in (r / 'AVDB').rglob('AICover*.swift'):
     assert 'thermalState' not in f.read_text(), f
-# Live subtitles keep their thermal throttle
-assert 'thermalState' in (r / 'AVDB/Services/LiveSubtitleEngine.swift').read_text() or 'thermalState' in (r / 'AVDB/Services/LiveSubtitleCore.swift').read_text()
+# Build 375: live subtitles removed.
 swiftc = shutil.which('swiftc') or ('/workspace/swift/usr/bin/swiftc' if os.path.exists('/workspace/swift/usr/bin/swiftc') else None)
 if not swiftc:
     if os.environ.get('CI'): sys.exit('swiftc missing')
@@ -36,4 +35,4 @@ print("PASS ai-cover289 swift: enhancement allowed at every thermal state (auto 
         (Path(d) / 'AICoverPolicy.swift').write_text(policy); (Path(d) / 'main.swift').write_text(main)
         subprocess.run([swiftc, '-o', f'{d}/t', f'{d}/AICoverPolicy.swift', f'{d}/main.swift'], check=True)
         subprocess.run([f'{d}/t'], check=True)
-print('PASS ai-cover289: no thermal gating for AI image enhancement (自动 + 手动); thermal throttle only in live subtitles')
+print('PASS ai-cover289: no thermal gating for AI image enhancement (自动 + 手动)')

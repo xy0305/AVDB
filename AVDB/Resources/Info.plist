@@ -27,7 +27,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.2</string>
 	<key>CFBundleVersion</key>
-	<string>374</string>
+	<string>375</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>开启 MCP 服务器后，AVDB 需要在局域网内监听端口，供你自己的 AI 客户端只读查询影片资料。</string>
 	<key>LSRequiresIPhoneOS</key>
@@ -39,8 +39,6 @@
 	</dict>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>将生成的分享卡片保存到你的相册。</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>实时字幕在设备发热或识别跟不上时，使用苹果系统的本机日语识别（音频只在本机处理，不上传）。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

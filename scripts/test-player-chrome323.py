@@ -7,11 +7,10 @@ import plistlib, subprocess, sys, tempfile
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '374' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 374;') == 2
+assert plist['CFBundleVersion'] == '375' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 375;') == 2
 
 player = (r/'AVDB/Views/Player/PlayerView.swift').read_text()
-views = (r/'AVDB/Views/Player/LiveSubtitleViews.swift').read_text()
 chrome = player.split('    private var chromeOverlay: some View {')[1].split('    private var progressBar: some View {')[0]
 bar = player.split('    private var progressBar: some View {')[1].split('    private func tapSeekProgress(atX')[0]
 top = chrome.split('// The UIKit single/double recognizers')[0]
@@ -25,9 +24,6 @@ assert '.accessibilityIdentifier("player.progress")' in bar
 assert '.accessibilityIdentifier("player.lut.hold-original")' in player
 assert player.count('chromeOverlay.zIndex(10)') == 1 and 'infoBar' not in player
 assert 'excludedTop: safeArea.top + 80' in player and 'excludedBottom: safeArea.bottom + 116' in player
-assert 'LiveSubtitleMenuButton(engine: live)' in bottom
-assert '.accessibilityIdentifier("player.live.subtitle.menu")' in views
-assert 'player.live.subtitle.mode.\\(m.rawValue)' in views
 lutButton = chrome.split('if lutHoldConsumed { lutHoldConsumed = false } else { showLUT = true }')[1].split('Spacer(minLength: 8)')[0]
 assert '.frame(width: 48, height: 48)' in lutButton and '.contentShape(Rectangle())' in lutButton and '.zIndex(20)' in lutButton
 assert 'LongPressGesture(minimumDuration: 0.35)' in chrome and 'lut.holdOriginal(true)' in chrome
@@ -37,8 +33,6 @@ for banned in ['Capsule()', '.liquidGlass(', '.glassSurface(', '.glassEffect(', 
     assert banned not in chrome, banned
 assert '.glassSurface(' not in bar and 'Capsule().fill(Color.white.opacity(0.32)).frame(height: 3)' in bar
 assert 'private func glassButton' not in player and 'private func capsuleButton' not in player
-live_label = views.split('struct LiveSubtitleMenuButton: View {')[1].split('struct LiveSubtitleStatusChip')[0].split('} label: {')[-1]
-assert 'Capsule' not in live_label and '.background(' not in live_label and 'frame(minHeight: 48)' in live_label
 
 # Top: X, title (one truncated line), online subtitles, LUT, orientation/fill — no copied extras.
 assert top.index('Image(systemName: "xmark")') < top.index('Text(title.isEmpty') < top.index('player.subtitle.settings') \
@@ -80,11 +74,11 @@ assert 'throughput.reset()' in player.split('.onChange(of: url)')[1].split('.onC
 
 # Release wiring.
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 374' in wf and 'feat/player-chrome-323' in wf
+assert 'Home HQ posters App 375' in wf and 'feat/player-chrome-323' in wf
 assert 'python3 scripts/test-player-chrome323.py' in wf
-assert 'scripts/package-lut374.py' in wf and 'AVDB-374-release' in wf and 'AVDB-322-' not in wf
-pkg = (r/'scripts/package-lut374.py').read_text()
-assert "=='374'" in pkg and 'AVDB-unsigned-1.0.2-374-startup.ipa' in pkg
+assert 'scripts/package-lut375.py' in wf and 'AVDB-375-release' in wf and 'AVDB-322-' not in wf
+pkg = (r/'scripts/package-lut375.py').read_text()
+assert "=='375'" in pkg and 'AVDB-unsigned-1.0.2-375-startup.ipa' in pkg
 assert (r/'Build323-PlayerChrome.md').is_file()
 print('PASS player-chrome323 source contracts: thin white chrome, identifiers kept, 倍速 menu, real-throughput speed, release 323')
 

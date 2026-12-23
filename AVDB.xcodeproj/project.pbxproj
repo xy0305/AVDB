@@ -11,22 +11,7 @@
 		313A00000000000000000003 /* ZhongZhiTongRankingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 313A00000000000000000004 /* ZhongZhiTongRankingView.swift */; };
 		313A00000000000000000005 /* ZhongZhiTongMonthly.json in Resources */ = {isa = PBXBuildFile; fileRef = 313A00000000000000000006 /* ZhongZhiTongMonthly.json */; };
 		312A00000000000000000001 /* HomeListLoading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 312A00000000000000000002 /* HomeListLoading.swift */; };
-		LIVE2870000000000000009A /* LiveAppleTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000009F /* LiveAppleTranslation.swift */; };
-		LIVE2870000000000000001A /* LiveSubtitleCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000001F /* LiveSubtitleCore.swift */; };
-		LIVE2870000000000000002A /* LiveAudioReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000002F /* LiveAudioReader.swift */; };
-		LIVE2890000000000000001A /* LiveSenseVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2890000000000000001F /* LiveSenseVoice.swift */; };
-		LIVE2920000000000000001A /* LiveTranslationPrep.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2920000000000000001F /* LiveTranslationPrep.swift */; };
-		LIVE2920000000000000002A /* LiveLLMTranslation.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2920000000000000002F /* LiveLLMTranslation.swift */; };
-		LLAMA292000000000000001 /* llama.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = LLAMA292000000000000003 /* llama.xcframework */; };
-		LLAMA292000000000000002 /* llama.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = LLAMA292000000000000003 /* llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		CLD2900000000000000001A /* AICoverCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = CLD2900000000000000001F /* AICoverCloud.swift */; };
-		LIVE2890000000000000002A /* LiveSystemRecognizers.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2890000000000000002F /* LiveSystemRecognizers.swift */; };
-		SHERPA289000000000000001 /* SherpaOnnxC.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = SHERPA289000000000000003 /* SherpaOnnxC.xcframework */; };
-		SHERPA289000000000000002 /* SherpaOnnxC.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = SHERPA289000000000000003 /* SherpaOnnxC.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		LIVE2870000000000000003A /* LiveSpeechEngines.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000003F /* LiveSpeechEngines.swift */; };
-		LIVE2870000000000000004A /* LiveSubtitleEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000004F /* LiveSubtitleEngine.swift */; };
-		LIVE2870000000000000005A /* LiveSubtitleViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000005F /* LiveSubtitleViews.swift */; };
-		LIVE2870000000000000006A /* LiveModels in Resources */ = {isa = PBXBuildFile; fileRef = LIVE2870000000000000006F /* LiveModels */; };
 		AICOVER2850000000000004A /* CoverSR.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = AICOVER2850000000000004F /* CoverSR.mlpackage */; };
 		AICOVER2850000000000003A /* AICoverViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AICOVER2850000000000003F /* AICoverViews.swift */; };
 		AICOVER2850000000000002A /* AICoverEnhancer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AICOVER2850000000000002F /* AICoverEnhancer.swift */; };
@@ -153,20 +138,7 @@
 		313A00000000000000000004 /* ZhongZhiTongRankingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZhongZhiTongRankingView.swift; sourceTree = "<group>"; };
 		313A00000000000000000006 /* ZhongZhiTongMonthly.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ZhongZhiTongMonthly.json; sourceTree = "<group>"; };
 		312A00000000000000000002 /* HomeListLoading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeListLoading.swift; sourceTree = "<group>"; };
-		LIVE2870000000000000009F /* LiveAppleTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAppleTranslation.swift; sourceTree = "<group>"; };
-		LIVE2870000000000000001F /* LiveSubtitleCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleCore.swift; sourceTree = "<group>"; };
-		LIVE2870000000000000002F /* LiveAudioReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAudioReader.swift; sourceTree = "<group>"; };
-		LIVE2890000000000000001F /* LiveSenseVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSenseVoice.swift; sourceTree = "<group>"; };
-		LIVE2920000000000000001F /* LiveTranslationPrep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranslationPrep.swift; sourceTree = "<group>"; };
-		LIVE2920000000000000002F /* LiveLLMTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveLLMTranslation.swift; sourceTree = "<group>"; };
-		LLAMA292000000000000003 /* llama.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = llama.xcframework; path = Vendor/llama.xcframework; sourceTree = SOURCE_ROOT; };
 		CLD2900000000000000001F /* AICoverCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICoverCloud.swift; sourceTree = "<group>"; };
-		LIVE2890000000000000002F /* LiveSystemRecognizers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSystemRecognizers.swift; sourceTree = "<group>"; };
-		SHERPA289000000000000003 /* SherpaOnnxC.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SherpaOnnxC.xcframework; path = Vendor/SherpaOnnxC.xcframework; sourceTree = SOURCE_ROOT; };
-		LIVE2870000000000000003F /* LiveSpeechEngines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSpeechEngines.swift; sourceTree = "<group>"; };
-		LIVE2870000000000000004F /* LiveSubtitleEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleEngine.swift; sourceTree = "<group>"; };
-		LIVE2870000000000000005F /* LiveSubtitleViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleViews.swift; sourceTree = "<group>"; };
-		LIVE2870000000000000006F /* LiveModels */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LiveModels; sourceTree = "<group>"; };
 		AICOVER2850000000000004F /* CoverSR.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = CoverSR.mlpackage; sourceTree = "<group>"; };
 		AICOVER2850000000000003F /* AICoverViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICoverViews.swift; sourceTree = "<group>"; };
 		AICOVER2850000000000002F /* AICoverEnhancer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICoverEnhancer.swift; sourceTree = "<group>"; };
@@ -288,29 +260,12 @@
 		LIBFEAT00000000000000002 /* LibraryFeaturesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFeaturesView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		SHERPA289000000000000004 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-				SHERPA289000000000000002 /* SherpaOnnxC.xcframework in Embed Frameworks */,
-				LLAMA292000000000000002 /* llama.xcframework in Embed Frameworks */,
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFrameworksBuildPhase section */
 		AVDB00000000000000000000C2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				A115C11E7A7B115C11E7A009 /* KSPlayer in Frameworks */,
-				SHERPA289000000000000001 /* SherpaOnnxC.xcframework in Frameworks */,
-				LLAMA292000000000000001 /* llama.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,7 +288,6 @@
 				A15700000000000000000002 /* Enhancement.metallib */,
 				AICOVER2850000000000004F /* CoverSR.mlpackage */,
 				A15500000000000000000002 /* face_landmarker.task */,
-				LIVE2870000000000000006F /* LiveModels */,
 				A115C11E7A7B115C11E7A108 /* Assets.xcassets */,
 				A24300000000000000000002 /* ActorAliasIndex.json */,
 				313A00000000000000000006 /* ZhongZhiTongMonthly.json */,
@@ -472,16 +426,7 @@
 				RECJAVDB281000000000001F /* RecommendationJavDBSource.swift */,
 				ONLINEDNS28300000000001F /* OnlineDNSPolicy.swift */,
 				DMMCOVER282000000000001F /* DMMCoverResolver.swift */,
-				LIVE2870000000000000001F /* LiveSubtitleCore.swift */,
-				LIVE2870000000000000002F /* LiveAudioReader.swift */,
-				LIVE2890000000000000001F /* LiveSenseVoice.swift */,
-				LIVE2920000000000000001F /* LiveTranslationPrep.swift */,
-				LIVE2920000000000000002F /* LiveLLMTranslation.swift */,
 				CLD2900000000000000001F /* AICoverCloud.swift */,
-				LIVE2890000000000000002F /* LiveSystemRecognizers.swift */,
-				LIVE2870000000000000003F /* LiveSpeechEngines.swift */,
-				LIVE2870000000000000009F /* LiveAppleTranslation.swift */,
-				LIVE2870000000000000004F /* LiveSubtitleEngine.swift */,
 				AICOVER2850000000000002F /* AICoverEnhancer.swift */,
 				AICOVER2850000000000001F /* AICoverSREngine.swift */,
 				AICOVER2850000000000000F /* AICoverPolicy.swift */,
@@ -516,8 +461,6 @@
 			isa = PBXGroup;
 			children = (
 				5AF0A8AA6CE0C53609C6E140 /* AVDB */,
-				SHERPA289000000000000003 /* SherpaOnnxC.xcframework */,
-				LLAMA292000000000000003 /* llama.xcframework */,
 				AVDB00000000000000000000B1 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -537,7 +480,6 @@
 				D21600000000000000000001 /* SubtitleCatProvider.swift */,
 				D21600000000000000000002 /* OnlineSubtitleModel.swift */,
 				B08C58091094C960D502C7F8 /* PlayerView.swift */,
-				LIVE2870000000000000005F /* LiveSubtitleViews.swift */,
 				C25400000000000000000004 /* OnlinePlaybackPanel.swift */,
 				D21500000000000000000001 /* PlaybackVideoMetrics.swift */,
 				A16600000000000000000002 /* SeekPreview.swift */,
@@ -612,7 +554,6 @@
 			buildPhases = (
 				AVDB00000000000000000000C1 /* Sources */,
 				AVDB00000000000000000000C2 /* Frameworks */,
-				SHERPA289000000000000004 /* Embed Frameworks */,
 				AVDB00000000000000000000C3 /* Resources */,
 			);
 			buildRules = (
@@ -622,7 +563,6 @@
 			name = AVDB;
 			packageProductDependencies = (
 				A115C11E7A7B115C11E7A109 /* KSPlayer */,
-				LIVE2870000000000000008P /* WhisperKit */,
 			);
 			productName = AVDB;
 			productReference = AVDB00000000000000000000A2 /* AVDB.app */;
@@ -655,7 +595,6 @@
 			mainGroup = AVDB00000000000000000000B0;
 			packageReferences = (
 				A115C11E7A7B115C11E7A301 /* XCRemoteSwiftPackageReference "KSPlayer" */,
-				LIVE2870000000000000007R /* XCRemoteSwiftPackageReference "argmax-oss-swift" */,
 			);
 			productRefGroup = AVDB00000000000000000000B1 /* Products */;
 			projectDirPath = "";
@@ -674,7 +613,6 @@
 				A15400000000000000000001 /* OriginalLUT.js in Resources */,
 				A15700000000000000000001 /* Enhancement.metallib in Resources */,
 				A15500000000000000000001 /* face_landmarker.task in Resources */,
-				LIVE2870000000000000006A /* LiveModels in Resources */,
 				A115C11E7A7B115C11E7A008 /* Assets.xcassets in Resources */,
 				A24300000000000000000001 /* ActorAliasIndex.json in Resources */,
 				313A00000000000000000005 /* ZhongZhiTongMonthly.json in Resources */,
@@ -760,17 +698,7 @@
 				DMMCOVER282000000000001B /* DMMCoverResolver.swift in Sources */,
 				AICOVER2850000000000004A /* CoverSR.mlpackage in Sources */,
 				AICOVER2850000000000003A /* AICoverViews.swift in Sources */,
-				LIVE2870000000000000001A /* LiveSubtitleCore.swift in Sources */,
-				LIVE2870000000000000002A /* LiveAudioReader.swift in Sources */,
-				LIVE2890000000000000001A /* LiveSenseVoice.swift in Sources */,
-				LIVE2920000000000000001A /* LiveTranslationPrep.swift in Sources */,
-				LIVE2920000000000000002A /* LiveLLMTranslation.swift in Sources */,
 				CLD2900000000000000001A /* AICoverCloud.swift in Sources */,
-				LIVE2890000000000000002A /* LiveSystemRecognizers.swift in Sources */,
-				LIVE2870000000000000003A /* LiveSpeechEngines.swift in Sources */,
-				LIVE2870000000000000009A /* LiveAppleTranslation.swift in Sources */,
-				LIVE2870000000000000004A /* LiveSubtitleEngine.swift in Sources */,
-				LIVE2870000000000000005A /* LiveSubtitleViews.swift in Sources */,
 				AICOVER2850000000000002A /* AICoverEnhancer.swift in Sources */,
 				AICOVER2850000000000001A /* AICoverSREngine.swift in Sources */,
 				AICOVER2850000000000000A /* AICoverPolicy.swift in Sources */,
@@ -827,7 +755,7 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 374;
+				CURRENT_PROJECT_VERSION = 375;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AVDB/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -850,7 +778,7 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 374;
+				CURRENT_PROJECT_VERSION = 375;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AVDB/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -951,14 +879,6 @@
 				minimumVersion = 2.3.4;
 			};
 		};
-		LIVE2870000000000000007R /* XCRemoteSwiftPackageReference "argmax-oss-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/argmaxinc/argmax-oss-swift.git";
-			requirement = {
-				kind = exactVersion;
-				version = 1.1.1;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -966,11 +886,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A115C11E7A7B115C11E7A301 /* XCRemoteSwiftPackageReference "KSPlayer" */;
 			productName = KSPlayer;
-		};
-		LIVE2870000000000000008P /* WhisperKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = LIVE2870000000000000007R /* XCRemoteSwiftPackageReference "argmax-oss-swift" */;
-			productName = WhisperKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

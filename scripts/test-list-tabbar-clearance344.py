@@ -20,17 +20,17 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '374' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 374;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '375' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 375;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 374' in wf and 'feat/list-tabbar-clearance-344' in wf
+assert 'Home HQ posters App 375' in wf and 'feat/list-tabbar-clearance-344' in wf
 assert 'feat/list-landscape-cover-343' in wf and 'feat/reviews-panel-pending-342' in wf
 assert wf.count('python3 scripts/test-list-tabbar-clearance344.py') == 5  # dedicated job + zzt-ranking list + remove-javverse/detail-api jobs + release regressions
 assert wf.count('python3 scripts/test-list-landscape-cover343.py') == 5  # the 343 gate keeps its 5 run lines
-assert 'scripts/package-lut374.py' in wf and 'AVDB-374-release' in wf and 'AVDB-343-release' not in wf
-pkg = (r/'scripts/package-lut374.py').read_text()
-assert "=='374'" in pkg and 'AVDB-unsigned-1.0.2-374-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut375.py' in wf and 'AVDB-375-release' in wf and 'AVDB-343-release' not in wf
+pkg = (r/'scripts/package-lut375.py').read_text()
+assert "=='375'" in pkg and 'AVDB-unsigned-1.0.2-375-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  list-tabbar-clearance-344:' in wf and '  list-landscape-cover-343:' in wf
 
 doc = (r/'Build344-ListTabBarClearance.md').read_text()
