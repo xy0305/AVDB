@@ -212,6 +212,9 @@ struct KSChromePlayer: View {
     @State private var adjustmentNotice: String?
     @State private var seekPending = false
     @State private var seekGeneration = 0
+    /// Build 378: watchdog for a seek whose completion never arrives or reports finished == false.
+    @State private var seekWatchdog: Task<Void, Never>?
+    @State private var seekWatchdogRetried = false
     @State private var horizontalDrag = false
     @State private var scrubStart: Double = 0
     @State private var skipHUD: SkipHUD?
@@ -330,6 +333,8 @@ struct KSChromePlayer: View {
             onlineSubtitles.clear()
             seekGeneration += 1
             seekPending = false
+            seekWatchdog?.cancel()
+            seekWatchdog = nil
             throughput.reset()
             downloadSpeed = nil
             cancelPlayerDrag()
@@ -370,6 +375,8 @@ struct KSChromePlayer: View {
         playbackActive = false
         seekGeneration += 1
         seekPending = false
+        seekWatchdog?.cancel()
+        seekWatchdog = nil
         cancelPlayerDrag()
         hideTask?.cancel()
         tickTask?.cancel()
@@ -1053,12 +1060,9 @@ struct KSChromePlayer: View {
         let token = seekGeneration
         seekPending = true
         lut.noteSeek()
-        coordinator.playerLayer?.seek(time: start, autoPlay: true) { _ in
-            Task { @MainActor in
-                guard seekGeneration == token else { return }
-                seekPending = false
-            }
-        }
+        seekWatchdogRetried = false
+        issueSeek(time: start, autoPlay: true, token: token)
+        armSeekWatchdog(time: start, autoPlay: true, token: token)
         currentTime = start
         showResumeToast(start)
     }
@@ -1222,12 +1226,71 @@ struct KSChromePlayer: View {
         // 295: hide Metal LUT immediately so AVPlayerLayer shows during rebuffer.
         lut.noteSeek()
         if layer.options.isSeekedAutoPlay { audio.begin() }
-        layer.seek(time: time, autoPlay: layer.options.isSeekedAutoPlay) { _ in
+        seekWatchdogRetried = false
+        issueSeek(time: time, autoPlay: layer.options.isSeekedAutoPlay, token: token)
+        armSeekWatchdog(time: time, autoPlay: layer.options.isSeekedAutoPlay, token: token)
+    }
+
+    /// Build 378: KSPlayer 2.3.4 sets the engine to .seeking and only leaves it when the seek
+    /// completes with finished == true and autoPlay calls play(). Two cases leave playback paused
+    /// in .seeking (or the UI locked by seekPending):
+    /// 1. finished == false for the latest seek (not ready / not seekable yet, cancelled seek):
+    ///    KSPlayerLayer does not call play(), and changeLoadState ignores .seeking.
+    /// 2. KSMEPlayer (FFmpeg fallback) drops the seek without calling completion when its reader is
+    ///    still .opened — possible right after readyToPlay, e.g. the resume seek on open.
+    private func issueSeek(time: TimeInterval, autoPlay: Bool, token: Int) {
+        guard let layer = coordinator.playerLayer else { seekPending = false; return }
+        layer.seek(time: time, autoPlay: autoPlay) { finished in
             Task { @MainActor in
                 guard seekGeneration == token else { return }
-                seekPending = false
+                if finished {
+                    seekWatchdog?.cancel()
+                    seekWatchdog = nil
+                    seekPending = false
+                    return
+                }
+                // Latest seek did not finish. Retry once shortly (engine may not have been seekable),
+                // otherwise release the UI and resume playback so the engine leaves .seeking.
+                if !seekWatchdogRetried {
+                    seekWatchdogRetried = true
+                    try? await Task.sleep(nanoseconds: 600_000_000)
+                    guard seekGeneration == token, seekPending else { return }
+                    issueSeek(time: time, autoPlay: autoPlay, token: token)
+                    armSeekWatchdog(time: time, autoPlay: autoPlay, token: token)
+                    return
+                }
+                recoverFromUnfinishedSeek(autoPlay: autoPlay, token: token)
             }
         }
+    }
+
+    private func armSeekWatchdog(time: TimeInterval, autoPlay: Bool, token: Int) {
+        seekWatchdog?.cancel()
+        seekWatchdog = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard !Task.isCancelled, seekGeneration == token, seekPending else { return }
+            if !seekWatchdogRetried {
+                seekWatchdogRetried = true
+                issueSeek(time: time, autoPlay: autoPlay, token: token)
+                armSeekWatchdog(time: time, autoPlay: autoPlay, token: token)
+                return
+            }
+            recoverFromUnfinishedSeek(autoPlay: autoPlay, token: token)
+        }
+    }
+
+    private func recoverFromUnfinishedSeek(autoPlay: Bool, token: Int) {
+        guard seekGeneration == token else { return }
+        seekWatchdog?.cancel()
+        seekWatchdog = nil
+        seekPending = false
+        guard let layer = coordinator.playerLayer else { return }
+        // Only resume when the engine is not deliberately paused by the user and autoplay was wanted.
+        if autoPlay, layer.state != .paused, layer.state != .playedToTheEnd, layer.state != .error {
+            audio.begin()
+            layer.play()
+        }
+        syncTime()
     }
 
     private func formatTime(_ t: TimeInterval) -> String {
