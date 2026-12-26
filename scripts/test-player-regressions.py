@@ -81,7 +81,12 @@ assert 'currentID: vm.currentEpisode?.fileID' in overlay
 assert 'close: { showEpisodes = false }' in overlay
 assert 'let close: () -> Void' in menu and '@Environment' not in menu and 'dismiss()' not in menu
 assert 'Button(action: close)' in menu
-assert 'close(); play(index)' in menu and 'close(); deleteCurrent()' in menu
+assert 'close(); play(index)' in menu and 'deleteCurrent' not in menu and '删除当前版本' not in menu
+# Build 379: every version row can be left-swiped to delete that row's file.
+assert 'let deleteVersion: (Pan115Client.FileItem) -> Void' in menu
+assert 'close()\n                                        deleteVersion(file)' in menu
+assert 'DragGesture(minimumDistance: 12)' in menu and '.simultaneousGesture(swipeGesture(for: file.fileID))' in menu
+assert 'Text("删除")' in menu
 assert 'file.fileID == currentID' in menu
 assert '正在播放 ·' in menu and 'selected ? .white' in menu and 'selected ? .black' in menu
 assert 'Text(file.name)' in menu and '.lineLimit(1)' in menu and '.truncationMode(.middle)' in menu
@@ -97,9 +102,9 @@ assert '.system(size: 11 * textScale)' in menu
 assert 'HStack(spacing: 4)' in menu and 'VStack(spacing: 6)' in menu
 assert '.padding(.horizontal, 8)' in menu and '}.padding(8)' in menu
 assert '.frame(maxWidth: .infinity, minHeight: rowHeight)' in menu
-assert '.frame(maxWidth: .infinity, minHeight: 44)' in menu
-assert 'let rowCount = episodes.count + (canDelete ? 1 : 0)' in menu
-assert 'CGFloat(episodes.count) * rowHeight + (canDelete ? 44 : 0)' in menu
+assert '.frame(width: deleteRevealWidth - 6, height: rowHeight)' in menu
+assert 'let rowCount = episodes.count' in menu
+assert 'let contentHeight = CGFloat(episodes.count) * rowHeight' in menu
 assert 'CGFloat(max(0, rowCount - 1)) * 6 + 16' in menu
 assert '.accessibilityElement(children: .ignore)' in menu
 label = menu.split('.accessibilityLabel(')[2].split('.accessibilityIdentifier')[0]
@@ -124,5 +129,5 @@ assert 'onSelectEpisode: vm.episodes.count > 1 ? { showEpisodes = true } : nil' 
 assert '.pause(' not in overlay + menu and 'playURL =' not in overlay + menu
 assert 'Task { await vm.deleteEpisode(file) }' in route
 assert 'Button("删除此版本", role: .destructive)' in route
-assert 'let file = pendingDelete' in route and 'pendingDelete = vm.currentEpisode' in overlay
+assert 'let file = pendingDelete' in route and 'deleteVersion: { file in pendingDelete = file }' in overlay and 'pendingDelete = vm.currentEpisode' not in overlay
 print('PASS: in-player compact version overlay, bounded filenames, fileID highlight, explicit close and single-file confirmation source contracts (NOT device rendering tests)')

@@ -120,7 +120,7 @@ struct Pan115PlayerView: View {
                     title: episodeTitle,
                     close: { showEpisodes = false },
                     play: { index in Task { await vm.selectEpisode(index) } },
-                    deleteCurrent: { pendingDelete = vm.currentEpisode }
+                    deleteVersion: { file in pendingDelete = file }
                 )
                 .zIndex(30)
             }
@@ -139,7 +139,7 @@ struct Pan115PlayerView: View {
             Text(vm.resolutionDetail + "\nHDR/编码支持依设备；LUT 仅支持 SDR。不兼容可选 HLS。分辨率不代表原生画质。")
         }
         .confirmationDialog(
-            "删除网盘中的当前版本？",
+            "删除网盘中的这个版本？",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
             titleVisibility: .visible
         ) {
@@ -179,15 +179,62 @@ struct PlaybackVersionMenu: View {
     let title: (Int, String) -> String
     let close: () -> Void
     let play: (Int) -> Void
-    let deleteCurrent: () -> Void
+    /// Build 379: delete the swiped version, not only the one currently playing.
+    let deleteVersion: (Pan115Client.FileItem) -> Void
 
     // Bounded Dynamic Type keeps the compact menu usable without disabling scaling.
     @ScaledMetric(relativeTo: .body) private var scaledTitleSize: CGFloat = 15
     private var textScale: CGFloat { min(max(scaledTitleSize / 15, 1), 1.3) }
     private var rowHeight: CGFloat { 56 * textScale }
+    private let deleteRevealWidth: CGFloat = 76
+
+    /// Row whose left swipe has revealed 删除.
+    @State private var revealedID: String?
+    @State private var draggingID: String?
+    @State private var dragTranslation: CGFloat = 0
+    /// A horizontal drag must not also count as a tap that starts playback.
+    @State private var suppressTap = false
 
     private var canDelete: Bool {
-        episodes.count > 1 && episodes.contains { $0.fileID == currentID }
+        episodes.count > 1
+    }
+
+    private func offset(for id: String) -> CGFloat {
+        let base: CGFloat = revealedID == id ? -deleteRevealWidth : 0
+        guard draggingID == id else { return base }
+        return min(0, max(-deleteRevealWidth - 28, base + dragTranslation))
+    }
+
+    private func swipeGesture(for id: String) -> some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                guard canDelete else { return }
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                if draggingID != id {
+                    draggingID = id
+                    if revealedID != id { revealedID = nil }
+                }
+                dragTranslation = value.translation.width
+                suppressTap = true
+            }
+            .onEnded { value in
+                defer {
+                    draggingID = nil
+                    dragTranslation = 0
+                    DispatchQueue.main.async { suppressTap = false }
+                }
+                guard canDelete, draggingID == id else { return }
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                let base: CGFloat = revealedID == id ? -deleteRevealWidth : 0
+                let projected = base + value.predictedEndTranslation.width
+                withAnimation(.snappy(duration: 0.22)) {
+                    if projected < -deleteRevealWidth * 0.45 {
+                        revealedID = id
+                    } else if revealedID == id {
+                        revealedID = nil
+                    }
+                }
+            }
     }
 
     var body: some View {
@@ -195,8 +242,8 @@ struct PlaybackVersionMenu: View {
             let width = min(310, max(0, geometry.size.width - 40))
             let availableHeight = max(0, geometry.size.height
                 - geometry.safeAreaInsets.top - geometry.safeAreaInsets.bottom - 32)
-            let rowCount = episodes.count + (canDelete ? 1 : 0)
-            let contentHeight = CGFloat(episodes.count) * rowHeight + (canDelete ? 44 : 0)
+            let rowCount = episodes.count
+            let contentHeight = CGFloat(episodes.count) * rowHeight
                 + CGFloat(max(0, rowCount - 1)) * 6 + 16
             ZStack {
                 Button(action: close) {
@@ -211,43 +258,72 @@ struct PlaybackVersionMenu: View {
                     VStack(spacing: 6) {
                         ForEach(Array(episodes.enumerated()), id: \.element.fileID) { index, file in
                             let selected = file.fileID == currentID
-                            Button { close(); play(index) } label: {
-                                VStack(spacing: 2) {
-                                    Text(selected ? "正在播放 · \(title(index, file.name))" : title(index, file.name))
-                                        .font(.system(size: 15 * textScale, weight: .semibold))
-                                        .lineLimit(1)
-                                    HStack(spacing: 4) {
-                                        Text(AVDBPlaybackFileSize.text(bytes: file.size))
-                                            .font(.system(size: 12 * textScale).monospacedDigit())
-                                            .fixedSize(horizontal: true, vertical: false)
-                                        Text("·").font(.system(size: 11 * textScale))
-                                        Text(file.name)
-                                            .font(.system(size: 11 * textScale))
-                                            .lineLimit(1)
-                                            .truncationMode(.middle)
-                                            .opacity(0.78)
+                            ZStack(alignment: .trailing) {
+                                if canDelete {
+                                    Button {
+                                        revealedID = nil
+                                        close()
+                                        deleteVersion(file)
+                                    } label: {
+                                        Text("删除")
+                                            .font(.system(size: 15 * textScale, weight: .semibold))
+                                            .foregroundStyle(.white)
+                                            .frame(width: deleteRevealWidth - 6, height: rowHeight)
+                                            .background(Color.red, in: Capsule())
                                     }
-                                    .lineLimit(1)
+                                    .buttonStyle(.plain)
+                                    .opacity(offset(for: file.fileID) < -1 ? 1 : 0)
+                                    .allowsHitTesting(revealedID == file.fileID && draggingID == nil)
+                                    .accessibilityHidden(revealedID != file.fileID)
+                                    .accessibilityIdentifier("pan115.delete.swipe")
                                 }
-                                .foregroundStyle(selected ? .black : Color(red: 0.20, green: 0.48, blue: 0.96))
-                                .frame(maxWidth: .infinity, minHeight: rowHeight)
-                                .padding(.horizontal, 8)
-                                .background(selected ? .white : Color(white: 0.72), in: Capsule())
-                                .overlay(Capsule().stroke(.white, lineWidth: selected ? 2 : 0))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("\(selected ? "正在播放 · " : "")\(title(index, file.name))，\(AVDBPlaybackFileSize.text(bytes: file.size))，\(file.name)")
-                            .accessibilityIdentifier(selected ? "pan115.episode.current" : "pan115.episode")
-                            .accessibilityAddTraits(selected ? .isSelected : [])
-                        }
-                        if canDelete {
-                            Button("删除当前版本", role: .destructive) { close(); deleteCurrent() }
-                                .font(.system(size: 15 * textScale, weight: .semibold)).foregroundStyle(.red)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Color(white: 0.72), in: Capsule())
+
+                                Button {
+                                    if suppressTap { return }
+                                    if revealedID != nil {
+                                        withAnimation(.snappy(duration: 0.22)) { revealedID = nil }
+                                        return
+                                    }
+                                    close(); play(index)
+                                } label: {
+                                    VStack(spacing: 2) {
+                                        Text(selected ? "正在播放 · \(title(index, file.name))" : title(index, file.name))
+                                            .font(.system(size: 15 * textScale, weight: .semibold))
+                                            .lineLimit(1)
+                                        HStack(spacing: 4) {
+                                            Text(AVDBPlaybackFileSize.text(bytes: file.size))
+                                                .font(.system(size: 12 * textScale).monospacedDigit())
+                                                .fixedSize(horizontal: true, vertical: false)
+                                            Text("·").font(.system(size: 11 * textScale))
+                                            Text(file.name)
+                                                .font(.system(size: 11 * textScale))
+                                                .lineLimit(1)
+                                                .truncationMode(.middle)
+                                                .opacity(0.78)
+                                        }
+                                        .lineLimit(1)
+                                    }
+                                    .foregroundStyle(selected ? .black : Color(red: 0.20, green: 0.48, blue: 0.96))
+                                    .frame(maxWidth: .infinity, minHeight: rowHeight)
+                                    .padding(.horizontal, 8)
+                                    .background(selected ? .white : Color(white: 0.72), in: Capsule())
+                                    .overlay(Capsule().stroke(.white, lineWidth: selected ? 2 : 0))
+                                }
                                 .buttonStyle(.plain)
-                                .accessibilityIdentifier("pan115.delete.current")
+                                .offset(x: offset(for: file.fileID))
+                                .simultaneousGesture(swipeGesture(for: file.fileID))
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("\(selected ? "正在播放 · " : "")\(title(index, file.name))，\(AVDBPlaybackFileSize.text(bytes: file.size))，\(file.name)")
+                                .accessibilityIdentifier(selected ? "pan115.episode.current" : "pan115.episode")
+                                .accessibilityAddTraits(selected ? .isSelected : [])
+                                .accessibilityAction(named: "删除") {
+                                    guard canDelete else { return }
+                                    close()
+                                    deleteVersion(file)
+                                }
+                            }
+                            .frame(minHeight: rowHeight)
+                            .clipped()
                         }
                     }.padding(8)
                 }
@@ -518,9 +594,14 @@ final class Pan115PlayerViewModel: ObservableObject {
             showNotice("无法定位网盘文件，未删除")
             return
         }
-        isLoading = true
-        errorMessage = nil
-        status = "正在从 115 删除当前版本…"
+        // Build 379: any listed version can be deleted. Deleting a version that is
+        // not playing removes only that file and leaves the current playback alone.
+        let deletingCurrent = currentFile == nil || currentFile?.fileID == file.fileID
+        if deletingCurrent {
+            isLoading = true
+            errorMessage = nil
+            status = "正在从 115 删除当前版本…"
+        }
         do {
             let deleted = try await Pan115Client.shared.deleteFiles(cid: file.cid, fileIDs: [file.fileID], cookie: Pan115Settings.shared.cookie)
             guard deleted == 1 else { throw Pan115Error.api("115 未确认删除") }
@@ -531,15 +612,21 @@ final class Pan115PlayerViewModel: ObservableObject {
                 clearMetrics()
                 currentFile = nil
                 errorMessage = "当前版本已移入 115 回收站，没有其他可播放版本。"
+            } else if !deletingCurrent {
+                showNotice("已将该版本移入 115 回收站")
             } else {
                 let next = remaining.first { $0.fileID == currentFile?.fileID } ?? remaining[0]
                 try await play(file: next, cookie: Pan115Settings.shared.cookie)
                 showNotice("已将当前版本移入 115 回收站")
             }
         } catch {
-            errorMessage = "删除失败：\(error.localizedDescription)"
+            if deletingCurrent {
+                errorMessage = "删除失败：\(error.localizedDescription)"
+            } else {
+                showNotice("删除失败：\(error.localizedDescription)")
+            }
         }
-        isLoading = false
+        if deletingCurrent { isLoading = false }
     }
 
     private func chooseOfflineLink(movie: Movie, fallback: String) async -> String {
