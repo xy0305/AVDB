@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-25T19:11:52+00:00",
+ "generated_at": "2026-12-26T19:18:28+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -4804,6 +4804,12 @@
    "name": "篠田ゆう",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/%E7%AF%A0%E7%94%B0%E3%82%86%E3%81%86.jpg",
    "enriched_at": "2026-11-15T04:11:07+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "篠田涼花",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/z-DMM%28%E6%AD%A5%29/%E7%AF%A0%E7%94%B0%E6%B6%BC%E8%8A%B1.jpg",
+   "enriched_at": "2026-12-26T19:17:46+00:00"
   },
   {
    "javdb_id": null,

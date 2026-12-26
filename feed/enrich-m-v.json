@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-v",
- "generated_at": "2026-12-25T19:11:53+00:00",
+ "generated_at": "2026-12-26T19:22:24+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1329,6 +1329,14 @@
    "enriched_at": "2026-11-15T19:07:24+00:00"
   },
   {
+   "javdb_id": "veA8Pn",
+   "code": "HEYZO3961",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/veA8Pn.jpg",
+   "release_date": "2026-10-20",
+   "enriched_at": "2026-12-26T19:11:55+00:00"
+  },
+  {
    "javdb_id": "veA8bb",
    "code": "FTHT362",
    "maker": "FALENO TUBE",
@@ -1359,6 +1367,14 @@
     }
    ],
    "enriched_at": "2026-11-18T19:11:08+00:00"
+  },
+  {
+   "javdb_id": "veAGE9",
+   "code": "HEYZO3959",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/veAGE9.jpg",
+   "release_date": "2026-10-16",
+   "enriched_at": "2026-12-26T19:11:42+00:00"
   },
   {
    "javdb_id": "veAaY9",

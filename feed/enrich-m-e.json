@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-e",
- "generated_at": "2026-12-25T19:11:53+00:00",
+ "generated_at": "2026-12-26T19:22:24+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1417,6 +1417,14 @@
    "cover_hires_url": "http://163.47.40.207:8901/e8vJrr.jpg",
    "release_date": "2026-10-08",
    "enriched_at": "2026-11-24T19:11:40+00:00"
+  },
+  {
+   "javdb_id": "e8xArN",
+   "code": "HEYZO3956",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/e8xArN.jpg",
+   "release_date": "2026-10-10",
+   "enriched_at": "2026-12-26T19:11:31+00:00"
   },
   {
    "javdb_id": "e8xMNp",

@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-p",
- "generated_at": "2026-12-25T19:11:53+00:00",
+ "generated_at": "2026-12-26T19:22:24+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -464,6 +464,14 @@
    "trailer_url": "https://tencc3001.dmm.co.jp/pv/CTAtLBUtpwdYFIgzSdA7GjxwpIe-UaTKqIhlsSMNKScBAcl7uqZSUAuwClRf/mdbk331hhb.mp4",
    "cover_hires_url": "http://163.47.40.207:8901/P9Q6ev.jpg",
    "enriched_at": "2026-11-15T02:54:22+00:00"
+  },
+  {
+   "javdb_id": "P9YAAE",
+   "code": "HEYZO3958",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/P9YAAE.jpg",
+   "release_date": "2026-10-12",
+   "enriched_at": "2026-12-26T19:11:37+00:00"
   },
   {
    "javdb_id": "P9YOXX",
