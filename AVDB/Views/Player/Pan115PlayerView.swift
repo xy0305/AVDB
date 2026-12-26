@@ -367,12 +367,17 @@ private struct OfflineCandidate {
         self.seeders = seeders
     }
 
-    var rank: (Int, Int, Double, Int, Int) {
+    /// Build 380: 115 auto-push prefers an LTX candidate. LTX is a case-insensitive
+    /// "ltx" in the candidate name or URL. Among LTX candidates, and among
+    /// non-LTX candidates, the previous order is unchanged: 4K, Chinese subtitles,
+    /// larger size, cracked, seeders. With no LTX candidate the choice is the same as before.
+    var rank: (Int, Int, Int, Double, Int, Int) {
         let text = (name + " " + url).lowercased()
+        let isLTX = text.contains("ltx")
         let is4K = text.contains("4k") || text.contains("2160")
         let isChinese = text.contains("-c") || text.contains("中字") || text.contains("中文") || text.contains("字幕")
         let isCracked = text.contains("破解") || text.contains("无码破解") || text.contains("uncensored") || text.contains("restored")
-        return (is4K ? 1 : 0, isChinese ? 1 : 0, sizeMB, isCracked ? 1 : 0, seeders)
+        return (isLTX ? 1 : 0, is4K ? 1 : 0, isChinese ? 1 : 0, sizeMB, isCracked ? 1 : 0, seeders)
     }
 }
 

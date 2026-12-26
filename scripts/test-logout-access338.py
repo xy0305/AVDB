@@ -14,16 +14,16 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r/'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r/'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '379' and plist['CFBundleShortVersionString'] == '1.0.2'
-assert pbx.count('CURRENT_PROJECT_VERSION = 379;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
+assert plist['CFBundleVersion'] == '380' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert pbx.count('CURRENT_PROJECT_VERSION = 380;') == 2 and pbx.count('MARKETING_VERSION = 1.0.2;') == 2
 
 wf = (r/'.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 379' in wf and 'feat/logout-access-338' in wf
+assert 'Home HQ posters App 380' in wf and 'feat/logout-access-338' in wf
 assert 'feat/recommender-throttle-337' in wf and 'feat/remove-javverse-336' in wf
 assert wf.count('python3 scripts/test-logout-access338.py') == 5  # dedicated job + zzt-ranking list + remove-javverse/detail-api jobs + release regressions
-assert 'scripts/package-lut379.py' in wf and 'AVDB-379-release' in wf and 'AVDB-337-release' not in wf
-pkg = (r/'scripts/package-lut379.py').read_text()
-assert "=='379'" in pkg and 'AVDB-unsigned-1.0.2-379-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
+assert 'scripts/package-lut380.py' in wf and 'AVDB-380-release' in wf and 'AVDB-337-release' not in wf
+pkg = (r/'scripts/package-lut380.py').read_text()
+assert "=='380'" in pkg and 'AVDB-unsigned-1.0.2-380-startup.ipa' in pkg and "MinimumOSVersion']=='17.0'" in pkg
 assert '  logout-access-338:' in wf and '  recommender-throttle-337:' in wf
 
 doc = (r/'Build338-LogoutAccess.md').read_text()

@@ -4,7 +4,7 @@ root=Path(sys.argv[1]);out=Path(sys.argv[2]);e=out/'evidence-release';e.mkdir(ex
 for p in root.rglob('*'):
  if p.name in ['embedded.mobileprovision'] or p.suffix=='.xcent':p.unlink()
 app=root/'Payload/AVDB.app';pl=plistlib.loads((app/'Info.plist').read_bytes())
-assert pl['CFBundleVersion']=='379' and pl['CFBundleShortVersionString']=='1.0.2'
+assert pl['CFBundleVersion']=='380' and pl['CFBundleShortVersionString']=='1.0.2'
 assert pl['MinimumOSVersion']=='17.0'
 assert not (app/'_CodeSignature').exists()
 # Build 286: the Core ML cover super-resolution model stays bundled (CoverSR.mlmodelc).
@@ -15,13 +15,13 @@ assert b'VIPSL-PLKSR-Rep-NTIRE2026' in metaBytes, 'CoverSR.mlmodelc is not VIPSL
 assert b'4xNomosWebPhoto_esrgan' not in metaBytes, 'old Nomos ESRGAN model still bundled'
 
 # Build 375: voice-translation / live-subtitle feature, LiveModels, and its frameworks are removed.
-assert not (app/'LiveModels').exists(), 'LiveModels must not be bundled in 379'
+assert not (app/'LiveModels').exists(), 'LiveModels must not be bundled in 380'
 for forbidden in ('sensevoice-small-int8','openai_whisper-small_216MB','openai_whisper-large-v3-v20240930_turbo_632MB','nllb'):
     assert not any(app.rglob(forbidden)), f'forbidden speech/translation model present: {forbidden}'
-assert not (app/'Frameworks/SherpaOnnxC.framework').exists(), 'SherpaOnnxC.framework must not be embedded in 379'
-assert not (app/'Frameworks/llama.framework').exists(), 'llama.framework must not be embedded in 379'
+assert not (app/'Frameworks/SherpaOnnxC.framework').exists(), 'SherpaOnnxC.framework must not be embedded in 380'
+assert not (app/'Frameworks/llama.framework').exists(), 'llama.framework must not be embedded in 380'
 assert not any(app.rglob('*.gguf')), 'LLM weights must not be bundled'
-assert 'NSSpeechRecognitionUsageDescription' not in pl, 'NSSpeechRecognitionUsageDescription should be removed in 379'
+assert 'NSSpeechRecognitionUsageDescription' not in pl, 'NSSpeechRecognitionUsageDescription should be removed in 380'
 # Build 290: the R2 app key is a build setting (Info.plist AVDBCoversKey = $(AVDB_COVERS_KEY)) injected from the
 # AVDB_COVERS_KEY Actions secret. Never printed; the manifest records only presence + a short sha256 fingerprint.
 ck=pl.get('AVDBCoversKey','')
@@ -31,7 +31,7 @@ else: assert ck=='', 'no secret but a key in the plist?'
 coversKey={'present':bool(ck),'length':len(ck),'sha256_8':hashlib.sha256(ck.encode()).hexdigest()[:8] if ck else None}
 pl=dict(pl); pl['AVDBCoversKey']='<redacted>' if ck else ''
 appBytes=sum(f.stat().st_size for f in app.rglob('*') if f.is_file())
-ipa=out/'AVDB-unsigned-1.0.2-379-startup.ipa'
+ipa=out/'AVDB-unsigned-1.0.2-380-startup.ipa'
 subprocess.run(['zip','-qry',str(ipa),'Payload'],cwd=root,check=True)
 with zipfile.ZipFile(ipa) as z: assert z.testzip() is None
 manifest={'file':ipa.name,'bytes':ipa.stat().st_size,'sha256':hashlib.sha256(ipa.read_bytes()).hexdigest(),'zipCRC':'PASS','plist':pl,'sourceCommit':pl['AVDBSourceCommit'],'sourceTree':pl['AVDBSourceTree'],'unsigned':True,'coverSRModelBytes':modelBytes,'liveModelsRemoved':True,'liveModelBytes':{},'appBytes':appBytes,'coversKey':coversKey}
