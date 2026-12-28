@@ -7,6 +7,32 @@
 
 import SwiftUI
 
+/// Build 381 (official 1.9.47): 快捷搜索入口 for detail-adjacent list
+/// pages （清單 / 收藏 / 看過 / 想看…）. Detail and rankings already had
+/// their own search buttons; this modifier fills the remaining pages.
+struct QuickSearchToolbar: ViewModifier {
+    @State private var showSearch = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSearch = true } label: {
+                        Image(systemName: "magnifyingglass")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("搜索")
+                    .accessibilityIdentifier("quick-search-entry")
+                }
+            }
+            .navigationDestination(isPresented: $showSearch) { SearchView() }
+    }
+}
+
+extension View {
+    func quickSearchToolbar() -> some View { modifier(QuickSearchToolbar()) }
+}
+
 struct MovieGridView: View {
     let title: String
     @ObservedObject var viewModel: MovieListViewModel
@@ -33,6 +59,7 @@ struct MovieGridView: View {
         .liquidGlassPage()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .quickSearchToolbar()
         .task {
             if viewModel.movies.isEmpty {
                 await viewModel.loadMore()

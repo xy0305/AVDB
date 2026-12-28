@@ -498,15 +498,21 @@ public final class JavDBSDK {
 
     /// TOP250（GET /api/v1/movies/top）
     /// type: all | video_type | year；type_value: 空 / 0有码 1无码 2欧美 3FC2 / 年份
+    /// Build 381 (official 1.9.47): TOP250 新增「VR」與「LTX破解」分類。
+    /// LTX破解走已實證的 filter_by=ltx_magnets（latest 同值，Build 356）；
+    /// VR 的 type_value 未經登入態實證，按 video_type 的既有形狀傳 "vr"
+    /// 並同步帶 top_type / movie_type（官方 strings 兩鍵均在），伺服器
+    /// 不認時錯誤會原樣浮出，不會靜默顯示錯榜。
     public func topMovies(
         startRank: Int = 1,
         type: String = "all",
         typeValue: String = "",
         ignoreWatched: Bool = false,
         page: Int = 1,
-        limit: Int = 25
+        limit: Int = 25,
+        filterBy: String? = nil
     ) async throws -> [Movie] {
-        let query: [String: String] = [
+        var query: [String: String] = [
             "start_rank": "\(startRank)",
             "type": type,
             "type_value": typeValue,
@@ -514,6 +520,11 @@ public final class JavDBSDK {
             "page": "\(page)",
             "limit": "\(min(limit, 50))",
         ]
+        if let filterBy, !filterBy.isEmpty { query["filter_by"] = filterBy }
+        if typeValue == "vr" {
+            query["top_type"] = "vr"
+            query["movie_type"] = "vr"
+        }
         let resp: JavDBResponse<MovieListData> = try await client.get(
             "/api/v1/movies/top", query: query, useToken: true)
         guard resp.isSuccess else {
@@ -1412,6 +1423,169 @@ public final class JavDBSDK {
             throw JavDBError.apiError(action: resp.action, message: resp.message)
         }
         return true
+    }
+
+    // MARK: - Build 381 official 1.9.47: magnet submissions / crack requests
+    //
+    // Endpoints and field clues are from the official 1.9.47 strings
+    // (/api/v1/magnet_submissions[/], /api/v1/users/crack_requests,
+    // /api/v1/users/batch_remove_crack_requests,
+    // /api/v1/rankings/crack_requests, magnet_submit_* inputs,
+    // crack_requests_count, movie_crack_request, app_crack_request_limit).
+    // None of these payloads is login-verified: list wrappers tolerate
+    // the common collection keys (and a bare array), form fields follow
+    // the proven conventions of the sibling endpoints, and every screen
+    // surfaces server errors instead of faking success.
+
+    /// 提交磁鏈（POST /api/v1/magnet_submissions）。官方文案：審核通過後
+    /// 出現在影片磁鏈列表；待審核可撤回，撤回不退當日額度。
+    @discardableResult
+    public func submitMagnet(movieID: String, name: String, link: String,
+                             size: String, filesCount: String) async throws -> Bool {
+        var form = ["movie_id": movieID, "name": name, "link": link]
+        if !size.isEmpty { form["size"] = size }
+        if !filesCount.isEmpty { form["files_count"] = filesCount }
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/magnet_submissions", form: form, useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
+    /// 我的磁鏈提交（GET /api/v1/magnet_submissions）
+    public func myMagnetSubmissions(page: Int = 1, limit: Int = 24) async throws -> [MagnetSubmission] {
+        struct SubmissionData: Decodable {
+            let items: [MagnetSubmission]?
+            enum CodingKeys: String, CodingKey {
+                case magnetSubmissions = "magnet_submissions"
+                case submissions, list, items
+            }
+            init(from decoder: Decoder) throws {
+                if let bare = try? [MagnetSubmission](from: decoder) {
+                    items = bare
+                    return
+                }
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                items = try c.decodeIfPresent([MagnetSubmission].self, forKey: .magnetSubmissions)
+                    ?? c.decodeIfPresent([MagnetSubmission].self, forKey: .submissions)
+                    ?? c.decodeIfPresent([MagnetSubmission].self, forKey: .list)
+                    ?? c.decodeIfPresent([MagnetSubmission].self, forKey: .items)
+            }
+        }
+        let resp: JavDBResponse<SubmissionData> = try await client.get(
+            "/api/v1/magnet_submissions",
+            query: ["page": "\(page)", "limit": "\(limit)"],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return resp.data?.items ?? []
+    }
+
+    /// 撤回待審核的磁鏈提交（POST /api/v1/magnet_submissions/{id}/withdraw，
+    /// 失敗時回退 DELETE /api/v1/magnet_submissions/{id}）。官方文案：
+    /// 撤回後刪除且不退當日額度。
+    @discardableResult
+    public func withdrawMagnetSubmission(_ id: String) async throws -> Bool {
+        do {
+            let resp: JavDBResponse<EmptyData> = try await client.post(
+                "/api/v1/magnet_submissions/\(id)/withdraw", form: [:], useToken: true)
+            guard resp.isSuccess else {
+                throw JavDBError.apiError(action: resp.action, message: resp.message)
+            }
+            return true
+        } catch {
+            let resp: JavDBResponse<EmptyData> = try await client.delete(
+                "/api/v1/magnet_submissions/\(id)", useToken: true)
+            guard resp.isSuccess else {
+                throw JavDBError.apiError(action: resp.action, message: resp.message)
+            }
+            return true
+        }
+    }
+
+    /// 我的求LTX破解（GET /api/v1/users/crack_requests）
+    public func myCrackRequests(page: Int = 1, limit: Int = 24) async throws -> [CrackRequestEntry] {
+        try await crackRequestList(
+            path: "/api/v1/users/crack_requests", page: page, limit: limit)
+    }
+
+    /// 求破解榜（GET /api/v1/rankings/crack_requests）：有碼 Top 60 按
+    /// 投票排序，LTX 破解上線後自動移除（官方文案）。
+    public func crackRequestRanking(page: Int = 1, limit: Int = 60) async throws -> [CrackRequestEntry] {
+        try await crackRequestList(
+            path: "/api/v1/rankings/crack_requests", page: page, limit: limit)
+    }
+
+    private func crackRequestList(path: String, page: Int, limit: Int) async throws -> [CrackRequestEntry] {
+        struct CrackData: Decodable {
+            let items: [CrackRequestEntry]?
+            enum CodingKeys: String, CodingKey {
+                case crackRequests = "crack_requests"
+                case list, items, movies
+            }
+            init(from decoder: Decoder) throws {
+                if let bare = try? [CrackRequestEntry](from: decoder) {
+                    items = bare
+                    return
+                }
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                items = try c.decodeIfPresent([CrackRequestEntry].self, forKey: .crackRequests)
+                    ?? c.decodeIfPresent([CrackRequestEntry].self, forKey: .list)
+                    ?? c.decodeIfPresent([CrackRequestEntry].self, forKey: .items)
+                    ?? c.decodeIfPresent([CrackRequestEntry].self, forKey: .movies)
+            }
+        }
+        let resp: JavDBResponse<CrackData> = try await client.get(
+            path,
+            query: ["page": "\(page)", "limit": "\(limit)"],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        let items = resp.data?.items ?? []
+        rememberMovies(items.compactMap(\.movie))
+        return items
+    }
+
+    /// 想看破解版（POST /api/v1/users/crack_requests，form movie_id）。
+    /// LTX 資源上線時官方經站內通知紅點提醒。
+    @discardableResult
+    public func requestCrack(movieID: String) async throws -> Bool {
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/users/crack_requests",
+            form: ["movie_id": movieID],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
+    /// 取消求破解（POST /api/v1/users/batch_remove_crack_requests，
+    /// form movie_ids 逗號分隔——沿用 batch_remove_reviews 的已證慣例，
+    /// 欄位名未經登入態實證）。
+    @discardableResult
+    public func batchRemoveCrackRequests(movieIDs: [String]) async throws -> Bool {
+        guard !movieIDs.isEmpty else { return true }
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v1/users/batch_remove_crack_requests",
+            form: ["movie_ids": movieIDs.joined(separator: ",")],
+            useToken: true)
+        guard resp.isSuccess else {
+            throw JavDBError.apiError(action: resp.action, message: resp.message)
+        }
+        return true
+    }
+
+    /// 標記站內通知已讀（POST /api/v2/users/read_notifications，官方
+    /// 1.9.47 strings）。失敗不阻斷通知列表本身，呼叫端自行忽略。
+    @discardableResult
+    public func markNotificationsRead() async throws -> Bool {
+        let resp: JavDBResponse<EmptyData> = try await client.post(
+            "/api/v2/users/read_notifications", form: [:], useToken: true)
+        return resp.isSuccess
     }
 
     /// 我想看 / 我看过（GET /api/v2/users/review_movies?status=want_watch|watched）

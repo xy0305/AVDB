@@ -60,6 +60,7 @@
 		A115C11E7A7B115C11E7A008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A115C11E7A7B115C11E7A108 /* Assets.xcassets */; };
 		A115C11E7A7B115C11E7A009 /* KSPlayer in Frameworks */ = {isa = PBXBuildFile; productRef = A115C11E7A7B115C11E7A109 /* KSPlayer */; };
 		A115C11E7A7B115C11E7A111 /* UserCollectionsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A115C11E7A7B115C11E7A110 /* UserCollectionsViews.swift */; };
+		OFF1947000000000000000A2 /* Official1947Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = OFF1947000000000000000A1 /* Official1947Views.swift */; };
 		A27000000000000000000001 /* NativeHLSLUTSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27000000000000000000002 /* NativeHLSLUTSurface.swift */; };
 		A15000000000000000000001 /* NativeLUT.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15000000000000000000002 /* NativeLUT.swift */; };
 		A15400000000000000000001 /* OriginalLUT.js in Resources */ = {isa = PBXBuildFile; fileRef = A15400000000000000000002 /* OriginalLUT.js */; };
@@ -189,6 +190,7 @@
 		A115C11E7A7B115C11E7A107 /* Pan115PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pan115PlayerView.swift; sourceTree = "<group>"; };
 		A115C11E7A7B115C11E7A108 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A115C11E7A7B115C11E7A110 /* UserCollectionsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserCollectionsViews.swift; sourceTree = "<group>"; };
+		OFF1947000000000000000A1 /* Official1947Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Official1947Views.swift; sourceTree = "<group>"; };
 		A27000000000000000000002 /* NativeHLSLUTSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeHLSLUTSurface.swift; sourceTree = "<group>"; };
 		A15000000000000000000002 /* NativeLUT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeLUT.swift; sourceTree = "<group>"; };
 		A15400000000000000000002 /* OriginalLUT.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = OriginalLUT.js; sourceTree = "<group>"; };
@@ -352,6 +354,7 @@
 				LIBFEAT00000000000000002 /* LibraryFeaturesView.swift */,
 				FOLLOWTAG001E253E75F82002 /* FollowingTagsView.swift */,
 				A115C11E7A7B115C11E7A110 /* UserCollectionsViews.swift */,
+				OFF1947000000000000000A1 /* Official1947Views.swift */,
 				A115C11E7A7B115C11E7A102 /* Pan115SettingsView.swift */,
 			);
 			name = User;
@@ -721,6 +724,7 @@
 				BE7DA615076000C8D62BC686 /* MCPSettingsView.swift in Sources */,
 				FOLLOWTAG001E253E75F82001 /* FollowingTagsView.swift in Sources */,
 				A115C11E7A7B115C11E7A111 /* UserCollectionsViews.swift in Sources */,
+				OFF1947000000000000000A2 /* Official1947Views.swift in Sources */,
 				A115C11E7A7B115C11E7A001 /* Pan115Client.swift in Sources */,
 				EXTLIB000000000000000001 /* ExternalLibraryClient.swift in Sources */,
 				FOLLTAGS0000000000000001 /* FollowingTagsStore.swift in Sources */,

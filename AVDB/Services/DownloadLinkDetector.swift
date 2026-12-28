@@ -114,6 +114,46 @@ public enum DownloadLinkDetector {
         return result
     }
 
+    /// The zero-width-stripped text `spans(in:)` ranges refer to.
+    public static func cleanedText(_ text: String) -> String { clean(text) }
+
+    /// Build 381 (official 1.9.47): inline spans for tappable review
+    /// text — download links first, then 番號 outside those links.
+    /// Sorted by position, non-overlapping.
+    public static func spans(in text: String) -> [(range: Range<String.Index>, kind: DownloadLinkKind)] {
+        let cleaned = clean(text)
+        guard !cleaned.isEmpty else { return [] }
+        var found: [(range: Range<String.Index>, kind: DownloadLinkKind)] = []
+        let full = NSRange(cleaned.startIndex..., in: cleaned)
+        if let regex = try? NSRegularExpression(pattern: magnetPattern, options: [.caseInsensitive]) {
+            for m in regex.matches(in: cleaned, range: full) {
+                guard let r = Range(m.range, in: cleaned) else { continue }
+                let value = normalizeDownloadLink(String(cleaned[r]))
+                if !value.isEmpty, isValidLink(value) {
+                    found.append((r, .magnet(value)))
+                }
+            }
+        }
+        if let regex = try? NSRegularExpression(pattern: ed2kPattern, options: [.caseInsensitive]) {
+            for m in regex.matches(in: cleaned, range: full) {
+                guard let r = Range(m.range, in: cleaned) else { continue }
+                let value = normalizeDownloadLink(String(cleaned[r]))
+                if !value.isEmpty, isValidLink(value) {
+                    found.append((r, .ed2k(value)))
+                }
+            }
+        }
+        let numberPattern = #"(?<![A-Za-z0-9])([A-Z]{2,10}-?\d{3,5})(?![A-Za-z0-9])"#
+        if let regex = try? NSRegularExpression(pattern: numberPattern, options: [.caseInsensitive]) {
+            for m in regex.matches(in: cleaned, range: full) {
+                guard let r = Range(m.range(at: 1), in: cleaned) else { continue }
+                if found.contains(where: { $0.range.overlaps(r) }) { continue }
+                found.append((r, .number(String(cleaned[r]).uppercased())))
+            }
+        }
+        return found.sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
     // MARK: - 辅助
 
     private static func clean(_ text: String) -> String {

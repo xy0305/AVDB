@@ -38,8 +38,15 @@ enum SearchCategory: String, CaseIterable, Identifiable {
 
 struct SearchView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var keyword = ""
-    @State private var submitted = ""
+    @State private var keyword: String
+    @State private var submitted: String
+
+    /// Build 381 (official 1.9.47): tapping a 番號 inside a review jumps
+    /// straight into search for that code.
+    init(initialKeyword: String = "") {
+        _keyword = State(initialValue: initialKeyword)
+        _submitted = State(initialValue: initialKeyword)
+    }
     @State private var category: SearchCategory = .movie
     @State private var movieType: SearchMovieType = .all
     @State private var filterBy: MovieFilterBy = .all

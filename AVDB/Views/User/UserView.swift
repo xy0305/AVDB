@@ -114,6 +114,15 @@ struct UserView: View {
                         NavigationLink { MyListsView() } label: {
                             Label("我的清單", systemImage: "bookmark.fill")
                         }
+                        // Build 381 (official 1.9.47): 我的磁鏈提交 / 求LTX破解。
+                        NavigationLink { MyMagnetSubmissionsView() } label: {
+                            Label("我的磁鏈提交", systemImage: "link.badge.plus")
+                        }
+                        .accessibilityIdentifier("my-magnet-submissions-entry")
+                        NavigationLink { MyCrackRequestsView() } label: {
+                            Label("求LTX破解", systemImage: "lock.open")
+                        }
+                        .accessibilityIdentifier("my-crack-requests-entry")
                     }
 
                     Section {
@@ -371,6 +380,7 @@ struct FavoritesHubView: View {
         }
         .navigationTitle("我的收藏")
         .liquidGlassList()
+        .quickSearchToolbar()
     }
 }
 
@@ -410,6 +420,7 @@ struct CollectedView: View {
         }
         .navigationTitle("收藏的\(kind.rawValue)")
         .liquidGlassPage()
+        .quickSearchToolbar()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if isEditing {

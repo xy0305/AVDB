@@ -24,6 +24,13 @@ public struct User: Codable, Identifiable, Hashable {
     public let bio: String?
     public let gender: String?
     public let level: Int?
+    /// Build 381 (official 1.9.47 strings): crack-request count and the
+    /// daily crack-request allowance. (`has_unread_notifications` is
+    /// deliberately not decoded here: its JSON type is unverified and a
+    /// Bool mismatch would fail the whole profile decode; the red dot
+    /// is driven by the notifications list instead.)
+    public let crackRequestsCount: Int?
+    public let appCrackRequestLimit: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, username, email, bio, gender, level
@@ -36,6 +43,8 @@ public struct User: Codable, Identifiable, Hashable {
         case promotionDays = "promotion_days"
         case checkinDays = "checkin_days"
         case lastCheckinAt = "last_checkin_at"
+        case crackRequestsCount = "crack_requests_count"
+        case appCrackRequestLimit = "app_crack_request_limit"
     }
 
     public var displayName: String {
@@ -314,6 +323,14 @@ public struct UserNotification: Decodable, Identifiable, Hashable {
         case readAt = "read_at"
     }
 
+    public init(id: String, title: String?, content: String?, createdAt: String?, isRead: Bool?) {
+        self.id = id
+        self.title = title
+        self.content = content
+        self.createdAt = createdAt
+        self.isRead = isRead
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = JSONFlex.string(c, .id) ?? UUID().uuidString
@@ -381,5 +398,116 @@ public struct FeedbackReply: Decodable, Identifiable, Hashable {
         isStaff = JSONFlex.bool(c, .isStaff) ?? JSONFlex.bool(c, .staffAlt)
         imageURL = (try? c.decode(String.self, forKey: .imageURL))
             ?? (try? c.decode(String.self, forKey: .imageAlt))
+    }
+}
+
+/// Build 381 (official 1.9.47): one magnet submission record from
+/// /api/v1/magnet_submissions. Endpoint and field clues come from the
+/// official 1.9.47 strings (magnet_submit_* inputs, MagnetSubmitPayload,
+/// magnet_submission_withdraw); the payload shape is not login-verified,
+/// so every field tolerates the sibling spellings used by Magnet/User.
+public struct MagnetSubmission: Decodable, Identifiable, Hashable {
+    public let id: String
+    public let movie: Movie?
+    public let movieID: String?
+    public let name: String?
+    public let link: String?
+    public let sizeText: String?
+    public let filesCount: Int?
+    public let status: String?
+    public let createdAt: String?
+    public let reviewNote: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, movie, name, status
+        case movieID = "movie_id"
+        case link, magnet, url
+        case size, sizeTextAlt = "size_text"
+        case filesCount = "files_count"
+        case fileCount = "file_count"
+        case createdAt = "created_at"
+        case submittedAt = "submitted_at"
+        case reviewNote = "review_note"
+        case rejectReason = "reject_reason"
+        case reason, message
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = JSONFlex.string(c, .id) ?? UUID().uuidString
+        movie = try? c.decode(Movie.self, forKey: .movie)
+        movieID = JSONFlex.string(c, .movieID) ?? movie?.id
+        name = try? c.decode(String.self, forKey: .name)
+        link = (try? c.decode(String.self, forKey: .link))
+            ?? (try? c.decode(String.self, forKey: .magnet))
+            ?? (try? c.decode(String.self, forKey: .url))
+        if let text = try? c.decode(String.self, forKey: .sizeTextAlt), !text.isEmpty {
+            sizeText = text
+        } else if let raw = JSONFlex.string(c, .size), !raw.isEmpty {
+            sizeText = raw
+        } else {
+            sizeText = nil
+        }
+        filesCount = JSONFlex.int(c, .filesCount) ?? JSONFlex.int(c, .fileCount)
+        status = JSONFlex.string(c, .status)
+        createdAt = JSONFlex.string(c, .createdAt) ?? JSONFlex.string(c, .submittedAt)
+        reviewNote = (try? c.decode(String.self, forKey: .reviewNote))
+            ?? (try? c.decode(String.self, forKey: .rejectReason))
+            ?? (try? c.decode(String.self, forKey: .reason))
+            ?? (try? c.decode(String.self, forKey: .message))
+    }
+
+    /// Official copy: approved submissions join the movie magnet list;
+    /// pending ones can be withdrawn (daily quota is not refunded).
+    public var statusTitle: String {
+        switch (status ?? "").lowercased() {
+        case "pending", "waiting", "reviewing", "0": return "待審核"
+        case "approved", "accepted", "passed", "1": return "已通過"
+        case "rejected", "denied", "refused", "2": return "未通過"
+        case "withdrawn", "cancelled", "canceled", "3": return "已撤回"
+        default: return status?.isEmpty == false ? status! : "待審核"
+        }
+    }
+
+    public var isPending: Bool { statusTitle == "待審核" }
+}
+
+/// Build 381 (official 1.9.47): one 求LTX破解 entry — either the user's
+/// own request (/api/v1/users/crack_requests) or a row of the crack
+/// request ranking (/api/v1/rankings/crack_requests, Top 60 censored by
+/// votes; LTX availability auto-removes the movie). Field clues are
+/// strings-evidenced (crack_requests_count, movie_crack_request); the
+/// payload shape is not login-verified, so decoding is defensive and a
+/// bare Movie row is also accepted.
+public struct CrackRequestEntry: Decodable, Identifiable, Hashable {
+    public let id: String
+    public let movie: Movie?
+    public let votes: Int?
+    public let createdAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, movie
+        case movieID = "movie_id"
+        case votes
+        case crackRequestsCount = "crack_requests_count"
+        case requestsCount = "requests_count"
+        case count
+        case createdAt = "created_at"
+        case requestedAt = "requested_at"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let nested = try? c.decode(Movie.self, forKey: .movie)
+        // A bare movie row decodes as itself when no nested movie exists.
+        let bare = nested == nil ? (try? Movie(from: decoder)) : nil
+        movie = nested ?? ((bare?.number?.isEmpty == false || bare?.title?.isEmpty == false) ? bare : nil)
+        id = JSONFlex.string(c, .movieID) ?? movie?.id ?? JSONFlex.string(c, .id) ?? UUID().uuidString
+        votes = JSONFlex.int(c, .crackRequestsCount)
+            ?? JSONFlex.int(c, .votes)
+            ?? JSONFlex.int(c, .requestsCount)
+            ?? JSONFlex.int(c, .count)
+            ?? movie?.crackRequestsCount
+        createdAt = JSONFlex.string(c, .createdAt) ?? JSONFlex.string(c, .requestedAt)
     }
 }

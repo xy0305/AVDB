@@ -460,7 +460,7 @@ struct RankingsView: View {
                 }
                 if let status = movie.magnetStatusText {
                     Text("/ \(status)")
-                        .foregroundColor(movie.hasCnsub == true ? JAVDBPalette.cnsubOrange : JAVDBPalette.magnetGreen)
+                        .foregroundColor(status.contains("LTX") ? JAVDBPalette.ltxGold : (movie.hasCnsub == true ? JAVDBPalette.cnsubOrange : JAVDBPalette.magnetGreen))
                 }
             }
             .font(.system(size: 13))
@@ -735,7 +735,15 @@ final class RankingsViewModel: ObservableObject {
         let sdk = await JavDBSDK.shared
         switch r.tab {
         case .top250:
-            let type = !r.year.isEmpty ? "year" : (["0", "1", "2", "3"].contains(r.catalog) ? "video_type" : "all")
+            // Build 381 (official 1.9.47): VR / LTX破解 join the TOP250
+            // categories. LTX破解 is the proven filter_by=ltx_magnets;
+            // VR rides video_type with type_value "vr" (unverified).
+            if r.catalog == "ltx" {
+                return try await sdk.topMovies(startRank: r.startRank, type: "all", typeValue: "",
+                                               ignoreWatched: r.hideWatched, page: r.page, limit: 25,
+                                               filterBy: "ltx_magnets")
+            }
+            let type = !r.year.isEmpty ? "year" : (["0", "1", "2", "3", "vr"].contains(r.catalog) ? "video_type" : "all")
             let value = !r.year.isEmpty ? r.year : (type == "video_type" ? r.catalog : "")
             return try await sdk.topMovies(startRank: r.startRank, type: type, typeValue: value,
                                            ignoreWatched: r.hideWatched, page: r.page, limit: 25)
@@ -753,8 +761,10 @@ struct Top250FilterSheet: View {
     @ObservedObject var vm: RankingsViewModel
     @Environment(\.dismiss) private var dismiss
 
+    // Build 381 (official 1.9.47): VR 與 LTX破解兩個新分類。
     private let types: [(String, String)] = [
         ("all", "全部"), ("0", "有碼"), ("1", "無碼"), ("2", "歐美"), ("3", "FC2"),
+        ("vr", "VR"), ("ltx", "LTX破解"),
     ]
     private let years: [String] = (2008...2026).reversed().map(String.init)
     private let ranks = [1, 51, 101, 151, 201]
@@ -768,10 +778,14 @@ struct Top250FilterSheet: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("類型").font(.subheadline.weight(.semibold))
-                        chipRow(types.map { ($0.0, $0.1) }, selected: vm.year.isEmpty ? vm.catalog : "") { id in
-                            GlassHaptic.tap()
-                            vm.catalog = id
-                            vm.year = ""
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                            ForEach(types, id: \.0) { id, title in
+                                chip(title, on: vm.year.isEmpty && vm.catalog == id) {
+                                    GlassHaptic.tap()
+                                    vm.catalog = id
+                                    vm.year = ""
+                                }
+                            }
                         }
                     }
                     .padding(12)

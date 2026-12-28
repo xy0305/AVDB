@@ -78,6 +78,7 @@ struct ListsView: View {
             }
             .navigationTitle("片单")
             .liquidGlassList()
+            .quickSearchToolbar()
             .task {
                 if vm.lists.isEmpty { await vm.load() }
             }
@@ -219,6 +220,7 @@ struct ListDetailView: View {
         .nestedMovieListChrome()
         .navigationTitle(isSelecting ? "已选 \(selectedIDs.count) 部" : title)
         .navigationBarTitleDisplayMode(.inline)
+        .quickSearchToolbar()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if isSelecting {

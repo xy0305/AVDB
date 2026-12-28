@@ -507,7 +507,7 @@ struct MoviePosterCard: View {
                 if let status = movie.magnetStatusText {
                     Text(status)
                         .font(.caption2)
-                        .foregroundColor(movie.hasCnsub == true ? JAVDBPalette.cnsubOrange : JAVDBPalette.magnetGreen)
+                        .foregroundColor(status.contains("LTX") ? JAVDBPalette.ltxGold : (movie.hasCnsub == true ? JAVDBPalette.cnsubOrange : JAVDBPalette.magnetGreen))
                 }
                 if movie.isNewMagnet {
                     GlassChip(

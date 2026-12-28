@@ -619,6 +619,19 @@ final class NotificationsStore: ObservableObject {
             errorMessage = error.localizedDescription
         }
     }
+
+    /// Build 381 (official 1.9.47): opening the inbox clears the red
+    /// dot — including the LTX crack-request上线 notice — via
+    /// POST /api/v2/users/read_notifications. Local state flips only
+    /// after the server accepts; failure keeps the badge honest.
+    func markAllRead() async {
+        guard unreadCount > 0 else { return }
+        guard (try? await JavDBSDK.shared.markNotificationsRead()) == true else { return }
+        items = items.map {
+            UserNotification(id: $0.id, title: $0.title, content: $0.content,
+                             createdAt: $0.createdAt, isRead: true)
+        }
+    }
 }
 
 struct NotificationsView: View {
@@ -662,7 +675,10 @@ struct NotificationsView: View {
                 ContentUnavailableView("暫無通知", systemImage: "bell.slash", description: Text("站內消息會出現在這裡"))
             }
         }
-        .task { await store.refresh() }
+        .task {
+            await store.refresh()
+            await store.markAllRead()
+        }
         .refreshable { await store.refresh() }
     }
 }

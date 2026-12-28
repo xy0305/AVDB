@@ -419,7 +419,9 @@ struct MovieDetailView: View {
                 if let images = movie.previewImages, !images.isEmpty {
                     deferredSection { previewImagesSection(images) }
                 }
-                if (movie.magnetsCount ?? 0) > 0 || externalSettings.enabled {
+                // Build 381: logged-in users also get the magnet section at
+                // zero magnets so 提交磁鏈 is reachable for unseeded movies.
+                if (movie.magnetsCount ?? 0) > 0 || externalSettings.enabled || APIClient.shared.hasToken {
                     deferredSection { magnetsSection(movie) }
                 }
                 if !vm.actorMovies.isEmpty {
@@ -1048,6 +1050,8 @@ struct MovieDetailView: View {
                 let count = movie.reviewsCount ?? movie.commentsCount ?? 0
                 detailInfoLine("评分：", count > 0 ? "共\(count)人评分" : movie.scoreText)
                     .accessibilityIdentifier("detail-info-rating")
+                // Build 381 (official 1.9.47): 想看破解版 / 已求破解 / 已有LTX破解。
+                CrackRequestButton(movie: movie)
                 if usesLandscapeLayout {
                     if let art = activeTPDBArtwork {
                         Text(art.label).font(.system(size: 18)).fixedSize(horizontal: false, vertical: true)
@@ -1448,6 +1452,8 @@ struct MovieDetailView: View {
         let externalStatus: String?
         @AppStorage("avdb.magnetSort") private var sortRaw = MagnetSortOrder.default.rawValue
         @AppStorage("avdb.magnetTypeFilter") private var filterRaw = MagnetTypeFilter.all.rawValue
+        // Build 381 (official 1.9.47): 提交磁鏈入口。
+        @State private var showMagnetSubmit = false
 
         private var typeFilter: MagnetTypeFilter {
             MagnetTypeFilter(rawValue: filterRaw) ?? .all
@@ -1503,6 +1509,31 @@ struct MovieDetailView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("magnet-type-filter")
+                // Build 381 (official 1.9.47): 提交磁鏈，審核通過後出現在
+                // 本列表；進度在「我的-我的磁鏈提交」查看。
+                Button {
+                    GlassHaptic.tap()
+                    showMagnetSubmit = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "link.badge.plus")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("提交磁鏈")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Capsule())
+                    .liquidGlass(interactive: false)
+                }
+                .buttonStyle(.plain)
+                .pressableGlass(scale: 0.94)
+                .accessibilityIdentifier("magnet-submit-entry")
+                .sheet(isPresented: $showMagnetSubmit) {
+                    MagnetSubmitSheet(movie: movie)
+                }
                 if magnets.isEmpty && loadingMagnets {
                     ProgressView()
                 } else if sortedMagnets.isEmpty {
@@ -2223,6 +2254,10 @@ struct ReviewRow: View {
 
     @State private var linkStates: [String: LinkState] = [:]
     @State private var toast: String?
+    // Build 381 (official 1.9.47): inline 番號 tap jumps to search;
+    // inline magnet/ed2k tap opens the copy/open action menu.
+    @State private var searchNumber: String?
+    @State private var menuLink: DownloadLinkKind?
 
     enum LinkState {
         case idle
@@ -2298,13 +2333,15 @@ struct ReviewRow: View {
                 ReviewShareCardButton(review: review, movie: shareMovie, cover: shareCover)
             }
 
-            // 评论内容
+            // 评论内容（Build 381: 番號/磁鏈/ed2k 内联可点）
             if let content = review.content {
-                Text(content)
+                Text(Self.attributedContent(content))
                     .font(.system(size: 14))
                     .foregroundStyle(.primary)
                     .lineLimit(8)
-                    .textSelection(.enabled)
+                    .environment(\.openURL, OpenURLAction { url in
+                        handleInlineURL(url)
+                    })
             }
 
             // 识别到的下载链接
@@ -2317,10 +2354,10 @@ struct ReviewRow: View {
                 .padding(.top, 4)
             }
 
-            // 识别到的番号（点击复制）
+            // 识别到的番号（Build 381: 点击跳轉搜索，與官方一致）
             if !numbers.isEmpty {
                 FlowTags(numbers: numbers) { number in
-                    copyNumber(number)
+                    searchNumber = number
                 }
                 .padding(.top, 4)
             }
@@ -2334,6 +2371,90 @@ struct ReviewRow: View {
                     .background(.green.opacity(0.15), in: Capsule())
             }
         }
+        .navigationDestination(isPresented: Binding(
+            get: { searchNumber != nil },
+            set: { if !$0 { searchNumber = nil } }
+        )) {
+            SearchView(initialKeyword: searchNumber ?? "")
+        }
+        .confirmationDialog(
+            menuLink?.label ?? "連結",
+            isPresented: Binding(
+                get: { menuLink != nil },
+                set: { if !$0 { menuLink = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let link = menuLink {
+                Button("複製連結") { copyText(link.rawValue) }
+                Button("打開連結") { openLink(link) }
+                Button("推送到115") { Task { await push(to: link) } }
+            }
+            Button("取消", role: .cancel) { menuLink = nil }
+        } message: {
+            Text(menuLink?.rawValue ?? "")
+        }
+    }
+
+    /// Build 381: review text with tappable 番號 (avdb-number://) and
+    /// magnet/ed2k (avdb-link://, percent-encoded payload) spans.
+    private static func attributedContent(_ content: String) -> AttributedString {
+        let text = DownloadLinkDetector.cleanedText(content)
+        var result = AttributedString()
+        var cursor = text.startIndex
+        for span in DownloadLinkDetector.spans(in: content) {
+            if cursor < span.range.lowerBound {
+                result += AttributedString(String(text[cursor..<span.range.lowerBound]))
+            }
+            var piece = AttributedString(String(text[span.range]))
+            switch span.kind {
+            case .number(let number):
+                piece.link = URL(string: "avdb-number://open?q=\(number)")
+                piece.foregroundColor = .blue
+                piece.underlineStyle = .single
+            case .magnet, .ed2k:
+                let encoded = span.kind.rawValue.addingPercentEncoding(
+                    withAllowedCharacters: .alphanumerics) ?? ""
+                piece.link = URL(string: "avdb-link://open?q=\(encoded)")
+                piece.foregroundColor = .green
+                piece.underlineStyle = .single
+            }
+            result += piece
+            cursor = span.range.upperBound
+        }
+        if cursor < text.endIndex {
+            result += AttributedString(String(text[cursor...]))
+        }
+        return result
+    }
+
+    private func handleInlineURL(_ url: URL) -> OpenURLAction.Result {
+        let payload = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "q" })?.value ?? ""
+        switch url.scheme {
+        case "avdb-number":
+            guard !payload.isEmpty else { return .discarded }
+            searchNumber = payload.uppercased()
+            return .handled
+        case "avdb-link":
+            let decoded = payload
+            guard !decoded.isEmpty else { return .discarded }
+            menuLink = decoded.lowercased().hasPrefix("ed2k:")
+                ? .ed2k(decoded) : .magnet(decoded)
+            return .handled
+        default:
+            return .systemAction
+        }
+    }
+
+    private func openLink(_ link: DownloadLinkKind) {
+        guard let url = URL(string: link.rawValue) else {
+            toast = "連結格式不正確"
+            return
+        }
+        UIApplication.shared.open(url) { ok in
+            if !ok { toast = "沒有可打開此連結的 App，已複製連結" }
+        }
+        UIPasteboard.general.string = link.rawValue
     }
 
     private func linkRow(_ link: DownloadLinkKind) -> some View {
@@ -2403,11 +2524,6 @@ struct ReviewRow: View {
     private func copyText(_ text: String) {
         UIPasteboard.general.string = text
         toast = "已复制"
-    }
-
-    private func copyNumber(_ number: String) {
-        UIPasteboard.general.string = number
-        toast = "已复制番号 \(number)"
     }
 
     private func push(to link: DownloadLinkKind) async {

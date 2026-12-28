@@ -135,6 +135,9 @@ public struct Movie: Decodable, Identifiable, Hashable {
         self.magnetsCount = nil
         self.firstMagnets = nil
         self.crackModelKey = nil
+        self.hasLTXMagnets = nil
+        self.crackRequestsCount = nil
+        self.crackRequested = nil
         self.canPlay = nil
         self.playSubtitle = nil
         self.hasPreviewVideo = nil
@@ -255,6 +258,16 @@ public struct Movie: Decodable, Identifiable, Hashable {
     /// only the key is kept ("ltx" is the LTX crack line). Null for
     /// ordinary releases.
     public let crackModelKey: String?
+    /// Build 381 (official 1.9.47): list payloads mark movies carrying an
+    /// LTX magnet (「含LTX磁鏈」). The exact key is not login-verified, so
+    /// decoding accepts the strings-evidenced `ltx_magnets` plus the
+    /// sibling spellings, as bool / count / list.
+    public let hasLTXMagnets: Bool?
+    /// Build 381: 求破解 vote count (`crack_requests_count`, strings).
+    public let crackRequestsCount: Int?
+    /// Build 381: whether this account already asked for a crack
+    /// (`movie_crack_request`, strings; bool or object tolerated).
+    public let crackRequested: Bool?
     public let canPlay: Bool?
     public let playSubtitle: String?
     public let hasPreviewVideo: Bool?
@@ -385,6 +398,12 @@ public struct Movie: Decodable, Identifiable, Hashable {
         case magnetsCount = "magnets_count"
         case firstMagnets = "first_magnets"
         case crackModel = "crack_model"
+        case ltxMagnets = "ltx_magnets"
+        case hasLtxMagnets = "has_ltx_magnets"
+        case ltxMagnetsCount = "ltx_magnets_count"
+        case crackRequestsCount = "crack_requests_count"
+        case movieCrackRequest = "movie_crack_request"
+        case crackRequestedAlt = "crack_requested"
         case canPlay = "can_play"
         case playSubtitle = "play_subtitle"
         case hasPreviewVideo = "has_preview_video"
@@ -466,6 +485,26 @@ public struct Movie: Decodable, Identifiable, Hashable {
         magnetsCount = JSONFlex.int(c, .magnetsCount)
         firstMagnets = JSONFlex.string(c, .firstMagnets)
         crackModelKey = (try? c.decode(CrackModelRef.self, forKey: .crackModel))?.key
+        // Build 381: `ltx_magnets` may arrive as bool, count or list.
+        if let flag = JSONFlex.bool(c, .ltxMagnets) ?? JSONFlex.bool(c, .hasLtxMagnets) {
+            hasLTXMagnets = flag
+        } else if let count = JSONFlex.int(c, .ltxMagnets) ?? JSONFlex.int(c, .ltxMagnetsCount) {
+            hasLTXMagnets = count > 0
+        } else if let list = try? c.decode([Magnet].self, forKey: .ltxMagnets) {
+            hasLTXMagnets = !list.isEmpty
+        } else {
+            hasLTXMagnets = nil
+        }
+        crackRequestsCount = JSONFlex.int(c, .crackRequestsCount)
+        if let flag = JSONFlex.bool(c, .movieCrackRequest) ?? JSONFlex.bool(c, .crackRequestedAlt) {
+            crackRequested = flag
+        } else if c.contains(.movieCrackRequest),
+                  (try? c.decodeNil(forKey: .movieCrackRequest)) != true {
+            // An object payload means a request record exists.
+            crackRequested = true
+        } else {
+            crackRequested = nil
+        }
         canPlay = JSONFlex.bool(c, .canPlay)
         playSubtitle = JSONFlex.string(c, .playSubtitle)
         hasPreviewVideo = JSONFlex.bool(c, .hasPreviewVideo)
@@ -560,7 +599,14 @@ public struct Movie: Decodable, Identifiable, Hashable {
     /// LTX crack (crack_model.key == "ltx").
     public var isLTXCrack: Bool { crackModelKey == "ltx" }
 
+    /// Build 381 (official 1.9.47): true when the payload marks an LTX
+    /// magnet, or the release itself is the LTX crack line.
+    public var hasLTXMagnetBadge: Bool { hasLTXMagnets == true || isLTXCrack }
+
     public var magnetStatusText: String? {
+        // Official 1.9.47: 「含LTX磁鏈」 wins over the plain magnet marks,
+        // and shows even when magnets_count is absent from a sparse DTO.
+        if hasLTXMagnetBadge { return "含LTX磁鏈" }
         let count = magnetsCount ?? 0
         if count <= 0 { return nil }
         if hasCnsub == true { return "含中字磁鏈" }
