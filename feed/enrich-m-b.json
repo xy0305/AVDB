@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-b",
- "generated_at": "2026-12-27T19:11:53+00:00",
+ "generated_at": "2026-12-28T19:26:07+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -34,6 +34,46 @@
    ],
    "cover_hires_url": "http://163.47.40.207:8901/BzPkR9.jpg",
    "enriched_at": "2026-11-15T04:09:53+00:00"
+  },
+  {
+   "javdb_id": "BzQ766",
+   "code": "HEYZO3969",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/BzQ766.jpg",
+   "release_date": "2026-10-25",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:eafb81c2c11cd89178de866db126853b3a33acbd&amp;dn=HEYZO-3969",
+     "size": "543.86MB",
+     "title": "HEYZO-3969"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:7c3bdb11d7a0e230ffbca3de523682532e6a3f27&amp;dn=HEYZO-3969.mp4",
+     "size": "2.66GB",
+     "title": "HEYZO-3969.mp4"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:31479db355011247ea354114fd04ba0f19ca447a&amp;dn=HEYZO-3969",
+     "size": "1.03GB",
+     "title": "HEYZO-3969"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:64167e1c391cb90a2b62d80029710e4fe3ba2068&amp;dn=HEYZO-3969",
+     "size": "744.27MB",
+     "title": "HEYZO-3969"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:00e699cdc6148a38b4504d97a210eee24b10cd05&amp;dn=HEYZO-3969",
+     "size": "2.66GB",
+     "title": "HEYZO-3969"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:4dc18606bc42eee64499ce62565136cc7fc1f8d6&amp;dn=HEYZO-3969",
+     "size": "664.29MB",
+     "title": "HEYZO-3969"
+    }
+   ],
+   "enriched_at": "2026-12-28T19:11:42+00:00"
   },
   {
    "javdb_id": "BzQ9M4",

@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-a",
- "generated_at": "2026-12-27T19:11:53+00:00",
+ "generated_at": "2026-12-28T19:26:07+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -549,6 +549,41 @@
     }
    ],
    "enriched_at": "2026-11-17T19:01:32+00:00"
+  },
+  {
+   "javdb_id": "Aq2aOK",
+   "code": "HEYZO3968",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/Aq2aOK.jpg",
+   "release_date": "2026-10-24",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:a30cd3b73f0d126a3d1acf308046e8ff9213d42c&amp;dn=HEYZO-3968",
+     "size": "964.46MB",
+     "title": "HEYZO-3968"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:6ff20371186c3d950242ae4790c09c2f5f611b29&amp;dn=HEYZO-3968",
+     "size": "509.61MB",
+     "title": "HEYZO-3968"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:be2b3553ff7714f70dbac7cabcbb79a97b44fdb4&amp;dn=HEYZO-3968.mp4",
+     "size": "2.70GB",
+     "title": "HEYZO-3968.mp4"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:dca023f3b9223dc9a2a78f3b6a77848ef7c10585&amp;dn=HEYZO-3968",
+     "size": "2.70GB",
+     "title": "HEYZO-3968"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:98c6d14b2f56e3f0602cfe3c99d08ee4dbe44315&amp;dn=HEYZO-3968",
+     "size": "663.89MB",
+     "title": "HEYZO-3968"
+    }
+   ],
+   "enriched_at": "2026-12-28T19:11:38+00:00"
   },
   {
    "javdb_id": "Aq2xBM",

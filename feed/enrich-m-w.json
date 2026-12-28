@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-w",
- "generated_at": "2026-12-27T19:11:53+00:00",
+ "generated_at": "2026-12-28T19:26:07+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1300,6 +1300,41 @@
    "cover_hires_url": "http://163.47.40.207:8901/WwmNpe.jpg",
    "release_date": "2026-10-22",
    "enriched_at": "2026-11-16T19:11:42+00:00"
+  },
+  {
+   "javdb_id": "WwmX7q",
+   "code": "HEYZO3966",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/WwmX7q.jpg",
+   "release_date": "2026-10-18",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:d246096b7baff762d5bb5159cc3a8870cc9c78f6&amp;dn=HEYZO-3966",
+     "size": "599.86MB",
+     "title": "HEYZO-3966"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:ceb758834992839e9688684a64ed21d2711d2201&amp;dn=HEYZO-3966",
+     "size": "615.34MB",
+     "title": "HEYZO-3966"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:ab1ee65fb6a506eb4c580808df2fcf1f8ea6134b&amp;dn=HEYZO-3966",
+     "size": "664.56MB",
+     "title": "HEYZO-3966"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:72cd5d511a6d739bd32b601ef2d7635487a5ad2b&amp;dn=HEYZO-3966",
+     "size": "2.66GB",
+     "title": "HEYZO-3966"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:168d97594a0ff54de92ca93f7474c3a8b2097cb7&amp;dn=HEYZO-3966",
+     "size": "764.90MB",
+     "title": "HEYZO-3966"
+    }
+   ],
+   "enriched_at": "2026-12-28T19:11:25+00:00"
   },
   {
    "javdb_id": "WwmY9B",

@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-j",
- "generated_at": "2026-12-27T19:11:53+00:00",
+ "generated_at": "2026-12-28T19:26:07+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -264,6 +264,36 @@
    "trailer_url": "https://tencc3001.dmm.co.jp/pv/MX94FAARH81aSuBB4H3TGYXnDvsNe6NDLKwPQAEnqkq-SWM-k4ZnPEBVYG/ddh457hhb.mp4",
    "cover_hires_url": "http://163.47.40.207:8901/J0y9ZB.jpg",
    "enriched_at": "2026-11-15T04:09:54+00:00"
+  },
+  {
+   "javdb_id": "J0yDB3",
+   "code": "HEYZO3967",
+   "maker": "HEYZO",
+   "cover_hires_url": "http://163.47.40.207:8901/J0yDB3.jpg",
+   "release_date": "2026-10-23",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:8357ca03d3226813f1720a590daf89e3e7625fa7&amp;dn=HEYZO-3967",
+     "size": "453.45MB",
+     "title": "HEYZO-3967"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:9b34c35076358725632f0a9029a8ce5b37ece5d3&amp;dn=HEYZO-3967",
+     "size": "657.61MB",
+     "title": "HEYZO-3967"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:80d54502c09b2a502c4e009b2623e71640b900d6&amp;dn=HEYZO-3967",
+     "size": "1.71GB",
+     "title": "HEYZO-3967"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:82a229218d73f8e2acec896e2fa5d59c059437b1&amp;dn=HEYZO-3967",
+     "size": "401.37MB",
+     "title": "HEYZO-3967"
+    }
+   ],
+   "enriched_at": "2026-12-28T19:11:32+00:00"
   },
   {
    "javdb_id": "J0yDq3",
