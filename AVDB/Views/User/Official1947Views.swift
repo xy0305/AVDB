@@ -406,7 +406,12 @@ struct MyCrackRequestsView: View {
                 }
             }
             .padding(.horizontal, 16)
+            // 胶囊高 = subheadline 行高约 20 + 上下 padding 16，内容与
+            // 容器同高，不留纵向可滚空间（384 修页签行可上下拖）。
+            .frame(height: 36)
         }
+        .frame(height: 36)
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .padding(.vertical, 10)
     }
 
