@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '381' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '382' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 381;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 382;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 381' in wf
-assert 'scripts/package-lut381.py' in wf and 'AVDB-381-release' in wf
-assert '  mcp-381:' in wf and wf.count('python3 scripts/test-mcp381.py') >= 2
-pkg = (r / 'scripts/package-lut381.py').read_text()
-assert "=='381'" in pkg and 'AVDB-unsigned-1.0.2-381-startup.ipa' in pkg
+assert 'Home HQ posters App 382' in wf
+assert 'scripts/package-lut382.py' in wf and 'AVDB-382-release' in wf
+assert '  mcp-382:' in wf and wf.count('python3 scripts/test-mcp382.py') >= 2
+pkg = (r / 'scripts/package-lut382.py').read_text()
+assert "=='382'" in pkg and 'AVDB-unsigned-1.0.2-382-startup.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
