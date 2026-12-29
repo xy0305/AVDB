@@ -253,10 +253,14 @@ struct MyMagnetSubmissionsView: View {
 
 // MARK: - 求LTX破解
 
-/// 「我的-求LTX破解」：我的求破解清單 + 求破解榜（有碼 Top 60 按投票，
-/// LTX 破解上線後自動移除）。LTX 資源上線經站內通知紅點提醒。
+/// 「我的-求LTX破解」：顶部 VIP 红点提醒横幅 + 状态页签
+/// （全部/破解可播/已有破解磁鏈/等待中，计数本地计算）+ 我的求破解
+/// 清单；求破解榜（有碼 Top 60 按投票，LTX 破解上線後自動移除）
+/// 从导航栏右侧入口进入。版式照官方 1.9.47 截图。
 struct MyCrackRequestsView: View {
+    @EnvironmentObject private var appState: AppState
     @State private var tab = "mine"
+    @State private var statusTab = "all"
     @State private var mine: [CrackRequestEntry] = []
     @State private var ranking: [CrackRequestEntry] = []
     @State private var isLoading = true
@@ -264,18 +268,39 @@ struct MyCrackRequestsView: View {
     @State private var removingIDs: Set<String> = []
     @State private var resultMessage: String?
 
-    private var shown: [CrackRequestEntry] { tab == "mine" ? mine : ranking }
+    /// 状态分类口径：破解可播 = LTX 且可在线播放（isLTXCrack &&
+    /// isPlayableOnline，同 playBadge 口径）；已有破解磁鏈 = 有 LTX
+    /// 磁链但不可播；等待中 = 两者皆无（含无影片数据的条目）。
+    private func category(of entry: CrackRequestEntry) -> String {
+        guard let movie = entry.movie else { return "waiting" }
+        if movie.isLTXCrack && movie.isPlayableOnline { return "playable" }
+        if movie.hasLTXMagnetBadge { return "magnet" }
+        return "waiting"
+    }
+
+    private var filteredMine: [CrackRequestEntry] {
+        statusTab == "all" ? mine : mine.filter { category(of: $0) == statusTab }
+    }
+
+    private var shown: [CrackRequestEntry] { tab == "mine" ? filteredMine : ranking }
+
+    private var statusTabs: [(key: String, title: String)] {
+        [("all", "全部"), ("playable", "破解可播"),
+         ("magnet", "已有破解磁鏈"), ("waiting", "等待中")]
+    }
+
+    private func count(for key: String) -> Int {
+        key == "all" ? mine.count : mine.filter { category(of: $0) == key }.count
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("求LTX破解", selection: $tab) {
-                Text("我的求破解").tag("mine")
-                Text("求破解榜").tag("ranking")
+            if tab == "mine" {
+                if appState.currentUser?.isVip != true {
+                    vipBanner
+                }
+                statusTabRow
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .accessibilityIdentifier("crack-requests-tab")
 
             List {
                 if let loadError, shown.isEmpty {
@@ -294,16 +319,19 @@ struct MyCrackRequestsView: View {
             .liquidGlassList()
             .overlay {
                 if shown.isEmpty && !isLoading && loadError == nil {
-                    ContentUnavailableView(
-                        tab == "mine" ? "暫無求破解" : "暫無排行",
-                        systemImage: "lock.open",
-                        description: Text(tab == "mine"
-                            ? "在影片詳情頁點「想看破解版」，LTX 資源上線時會以站內通知紅點提醒"
-                            : "求破解榜會出現在這裡"))
+                    emptyState
                 }
             }
         }
         .navigationTitle("求LTX破解")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(tab == "mine" ? "求破解榜" : "我的求破解") {
+                    tab = tab == "mine" ? "ranking" : "mine"
+                }
+                .accessibilityIdentifier("crack-requests-ranking-toggle")
+            }
+        }
         .alert("提示", isPresented: Binding(
             get: { resultMessage != nil },
             set: { if !$0 { resultMessage = nil } }
@@ -315,6 +343,89 @@ struct MyCrackRequestsView: View {
         .task { await load() }
         .onChange(of: tab) { _, _ in Task { await load() } }
         .refreshable { await load() }
+    }
+
+    /// 官方横幅：非 VIP 显示，开通后（is_vip）隐藏。
+    private var vipBanner: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("不想天天手動回來翻進度？")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text("開通 VIP 開啟站內紅點提醒，出 LTX 破解磁鏈或支援線上播放第一時間通知你。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            NavigationLink {
+                PlansView()
+            } label: {
+                Text("開通 VIP 開啟提醒")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.blue, in: RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("crack-requests-vip-banner")
+        }
+        .padding(16)
+        .background(
+            Color(red: 1.0, green: 0.965, blue: 0.89),
+            in: RoundedRectangle(cornerRadius: 14))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(Color.orange.opacity(0.35), lineWidth: 1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+
+    private var statusTabRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(statusTabs, id: \.key) { item in
+                    Button {
+                        statusTab = item.key
+                    } label: {
+                        Text("\(item.title) (\(count(for: item.key)))")
+                            .font(.subheadline.weight(statusTab == item.key ? .semibold : .regular))
+                            .foregroundStyle(statusTab == item.key ? Color.blue : Color.secondary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(
+                                statusTab == item.key ? Color.blue.opacity(0.12) : Color.clear,
+                                in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("crack-requests-status-\(item.key)")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.vertical, 10)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            ZStack {
+                Circle()
+                    .fill(Color.secondary.opacity(0.08))
+                    .frame(width: 150, height: 150)
+                Circle()
+                    .stroke(Color.secondary.opacity(0.15), lineWidth: 1)
+                    .frame(width: 104, height: 104)
+                Image(systemName: "tray")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(.secondary)
+            }
+            Text(tab == "mine" ? "暫無求破解影片記錄" : "暫無排行")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityIdentifier("crack-requests-empty")
     }
 
     @ViewBuilder

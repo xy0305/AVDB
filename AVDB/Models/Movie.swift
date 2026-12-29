@@ -569,9 +569,15 @@ public struct Movie: Decodable, Identifiable, Hashable {
         review = try? c.decode(Review.self, forKey: .review)
     }
 
+    /// 在线可播口径（can_play / play_subtitle 标记），playBadge 与
+    /// 求LTX破解状态页签共用。
+    public var isPlayableOnline: Bool {
+        canPlay == true || playSubtitle == "1" || playSubtitle == "true"
+    }
+
     /// 播放角标。官方 `play_subtitle` 经常是 1/0，不是文案。
     public var playBadge: String? {
-        let playable = canPlay == true || playSubtitle == "1" || playSubtitle == "true"
+        let playable = isPlayableOnline
         if isLTXCrack && playable {
             return "LTX可播放"
         }
