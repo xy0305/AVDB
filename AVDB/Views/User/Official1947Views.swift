@@ -187,6 +187,7 @@ struct MyMagnetSubmissionsView: View {
             if isLoading { ProgressView() }
         }
         .navigationTitle("我的磁鏈提交")
+        .navigationBarTitleDisplayMode(.inline)
         .liquidGlassList()
         .overlay {
             if items.isEmpty && !isLoading && loadError == nil {
@@ -324,6 +325,7 @@ struct MyCrackRequestsView: View {
             }
         }
         .navigationTitle("求LTX破解")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(tab == "mine" ? "求破解榜" : "我的求破解") {
