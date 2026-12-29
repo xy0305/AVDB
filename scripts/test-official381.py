@@ -16,18 +16,18 @@ def read(p):
 # --- version machinery pin (roll 380->381) ---
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = read('AVDB.xcodeproj/project.pbxproj')
-assert plist['CFBundleVersion'] == '383'
-assert pbx.count('CURRENT_PROJECT_VERSION = 383;') == 2
+assert plist['CFBundleVersion'] == '384'
+assert pbx.count('CURRENT_PROJECT_VERSION = 384;') == 2
 assert pbx.count('Official1947Views.swift') == 6
 wf = read('.github/workflows/home-hq298.yml')
-assert 'Home HQ posters App 383' in wf
+assert 'Home HQ posters App 384' in wf
 assert 'feat/official-1.9.47-381' in wf
-assert 'scripts/package-lut383.py' in wf and 'AVDB-383-release' in wf
-assert '  mcp-383:' in wf and wf.count('python3 scripts/test-mcp383.py') >= 2
+assert 'scripts/package-lut384.py' in wf and 'AVDB-384-release' in wf
+assert '  mcp-384:' in wf and wf.count('python3 scripts/test-mcp384.py') >= 2
 assert 'python3 scripts/test-official381.py' in wf
-pkg = read('scripts/package-lut383.py')
-assert "=='383'" in pkg and 'AVDB-unsigned-1.0.2-383-startup.ipa' in pkg
-assert 'serverVersion = "383"' in read('AVDB/Services/MCPServer.swift')
+pkg = read('scripts/package-lut384.py')
+assert "=='384'" in pkg and 'AVDB-unsigned-1.0.2-384-startup.ipa' in pkg
+assert 'serverVersion = "384"' in read('AVDB/Services/MCPServer.swift')
 
 # --- TOP250 VR / LTX破解 ---
 rankings = read('AVDB/Views/Rankings/RankingsView.swift')
