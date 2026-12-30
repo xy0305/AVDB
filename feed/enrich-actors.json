@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-29T19:12:45+00:00",
+ "generated_at": "2026-12-30T19:19:22+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -2436,6 +2436,20 @@
   },
   {
    "javdb_id": null,
+   "name": "川越ゆい",
+   "birthday": "1993-08-08",
+   "height_cm": 155,
+   "bust": 89,
+   "waist": 60,
+   "hip": 87,
+   "cup": "F",
+   "birthplace": "神奈川県",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/8-Digigra/%E5%B7%9D%E8%B6%8A%E3%82%86%E3%81%84.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-30T19:15:19+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "工藤あかね",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/v-Attackers/%E5%B7%A5%E8%97%A4%E3%81%82%E3%81%8B%E3%81%AD.jpg",
    "enriched_at": "2026-11-15T19:18:44+00:00"
@@ -3041,6 +3055,12 @@
   },
   {
    "javdb_id": null,
+   "name": "望月しおん",
+   "gender": "female",
+   "enriched_at": "2026-12-30T19:16:00+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "望月つぼみ",
    "birthday": "2002-11-16",
    "height_cm": 150,
@@ -3547,6 +3567,13 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/2-Nanairo/%E6%A1%9C%E4%BA%95%E3%81%82%E3%82%86.jpg",
    "gender": "female",
    "enriched_at": "2026-11-17T19:17:06+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "桜田桃羽",
+   "birthday": "1995-06-29",
+   "gender": "female",
+   "enriched_at": "2026-12-30T19:16:22+00:00"
   },
   {
    "javdb_id": null,
@@ -5061,6 +5088,20 @@
   },
   {
    "javdb_id": null,
+   "name": "翔田千里",
+   "birthday": "1970-01-28",
+   "height_cm": 167,
+   "bust": 90,
+   "waist": 62,
+   "hip": 100,
+   "cup": "F",
+   "birthplace": "東京都",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/7-Madonna/%E7%BF%94%E7%94%B0%E5%8D%83%E9%87%8C.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-30T19:18:26+00:00"
+  },
+  {
+   "javdb_id": null,
    "name": "胡桃さくら",
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/2-Nanairo/%E8%83%A1%E6%A1%83%E3%81%95%E3%81%8F%E3%82%89.jpg",
    "enriched_at": "2026-11-15T04:11:07+00:00"
@@ -5334,6 +5375,20 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/0-Hand-Storage/%E8%A5%BF%E5%AE%AE%E3%82%86%E3%82%81.jpg",
    "gender": "female",
    "enriched_at": "2026-11-17T19:19:38+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "西野絵美",
+   "birthday": "1999-09-06",
+   "height_cm": 160,
+   "bust": 88,
+   "waist": 57,
+   "hip": 90,
+   "cup": "G",
+   "birthplace": "東京都",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/4-Kawaii/%E8%A5%BF%E9%87%8E%E7%B5%B5%E7%BE%8E.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-30T19:18:58+00:00"
   },
   {
    "javdb_id": null,
@@ -5669,6 +5724,21 @@
    "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/4-Kawaii/%E9%88%B4%E6%9C%A8%E5%BF%83%E6%98%A5.jpg",
    "gender": "female",
    "enriched_at": "2026-11-17T19:22:27+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "鈴木真夕",
+   "birthday": "1993-03-16",
+   "height_cm": 160,
+   "bust": 96,
+   "waist": 59,
+   "hip": 88,
+   "cup": "H",
+   "birthplace": "千葉県",
+   "bio": "铃木真夕（日语：鈴木真夕，1994年3月16日—），日本的写真偶像、AV女优，千叶县出身。曾是E-BODY的专属女优，所属于“ML”事务所。\n\n兴趣是购物、做塑胶模型。最喜欢的作品是机动战士高达 SEED。专长是弹钢琴、烹饪。\n\n2011年10月，在“纯粋少女〜17歳、初めてのTバック〜”中初登场。\n\n2014年11月，在《周刊Playboy》上刊登了个人的裸体写真。\n\n2015年5月，成为E-BODY的专属女优，在《现役グラビアアイドルAV解禁》中AV初登场。\n\n2016年2月，入围《DMM成人奖》2016“最优秀新人女优奖”。\n\nAV出道后，以浓密乌黑柔软的阴毛作为自己的卖点（尽管在某些作品中也曾剃光过），甚至在去脱毛沙龙时，还会特意要求保留阴毛，这常让工作人员感到困惑（因为大多数女性去脱毛时都会优先选择去除阴毛）。此外，铃木本人也提到，在担任写真偶像时期，为了防止泳装走光，她曾将阴毛全部剃光；她推测，出道后阴毛变得浓密或许正是因为之前的“反作用”所致。《周刊Playboy》编辑部评价道：“稚嫩的面容与浓密的体毛形成了一种反差，极其令人兴奋（色情）”。",
+   "avatar_hires": "https://raw.githubusercontent.com/gfriends/gfriends/master/Content/5-Ebody/%E9%88%B4%E6%9C%A8%E7%9C%9F%E5%A4%95.jpg",
+   "gender": "female",
+   "enriched_at": "2026-12-30T19:19:13+00:00"
   },
   {
    "javdb_id": null,

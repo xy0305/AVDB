@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-q",
- "generated_at": "2026-12-29T19:12:49+00:00",
+ "generated_at": "2026-12-30T19:24:36+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -406,6 +406,59 @@
     }
    ],
    "enriched_at": "2026-11-26T19:12:11+00:00"
+  },
+  {
+   "javdb_id": "QNZAeM",
+   "code": "HEZ932",
+   "director": "ひでモンク",
+   "maker": "ホットエンターテイメント",
+   "series": "未亡人のアナル",
+   "duration_min": 120,
+   "cover_hires_url": "http://163.47.40.207:8901/QNZAeM.jpg",
+   "release_date": "2026-11-10",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:39301d4cd0381dc32e3d5779459a8871b277682c&amp;dn=HEZ-932",
+     "size": "4.10GB",
+     "title": "HEZ-932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:cd09189b550859a183047f0e13082350b629061e&amp;dn=HEZ-932",
+     "size": "2.75GB",
+     "title": "HEZ-932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:ac412b0f5bfcd530de63316197677a6fe7d734b5&amp;dn=HEZ932",
+     "size": "4.18GB",
+     "title": "HEZ932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:43ECE9A1F5A215C7D79E4E465CA1734643FCDF9B&amp;dn=HEZ-932",
+     "size": "1.17GB",
+     "title": "HEZ-932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:AB24DE677AA14080D490B8A145383F713E4E126F&amp;dn=HEZ-932",
+     "size": "4.13GB",
+     "title": "HEZ-932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:50BA2A98526F1FD16039BEB6824D4039216F7185&amp;dn=HEZ-932",
+     "size": "1.29GB",
+     "title": "HEZ-932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:A24350482C3555976B14CFCBF653527A06FCE7D2&amp;dn=HEZ-932",
+     "size": "4.10GB",
+     "title": "HEZ-932"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:10B019D0C6915494FF35E05930E46D261557CB84&amp;dn=HEZ-932",
+     "size": "4.11GB",
+     "title": "HEZ-932"
+    }
+   ],
+   "enriched_at": "2026-12-30T19:11:30+00:00"
   },
   {
    "javdb_id": "QNZxpq",

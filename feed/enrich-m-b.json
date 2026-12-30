@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-b",
- "generated_at": "2026-12-29T19:12:49+00:00",
+ "generated_at": "2026-12-30T19:24:35+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -765,6 +765,49 @@
    "cover_hires_url": "http://163.47.40.207:8901/bKdYa.jpg",
    "release_date": "2017-05-11",
    "enriched_at": "2026-11-18T19:11:22+00:00"
+  },
+  {
+   "javdb_id": "bKqeBg",
+   "code": "HEZ763",
+   "director": "こばやしはちまん",
+   "maker": "ホットエンターテイメント",
+   "series": "種付け性交にハマった商店街の人妻",
+   "duration_min": 172,
+   "cover_hires_url": "http://163.47.40.207:8901/bKqeBg.jpg",
+   "release_date": "2025-03-10",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:e1e068546f191dd948c30d21be70733e74573cf0&amp;dn=HEZ-763",
+     "size": "7.23GB",
+     "title": "HEZ-763"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:AE5F0941F360A05A3A7980FAA2A7F4B6AA118A0A&amp;dn=HEZ-763",
+     "size": "1.67GB",
+     "title": "HEZ-763"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:77F2FC25066DB7190BBEA2DE16EE76CE90DA966B&amp;dn=HEZ763",
+     "size": "2.19GB",
+     "title": "HEZ763"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:2FD55875BFEDB936BABDF813BA7EFCD5BDC63B06&amp;dn=HEZ-763",
+     "size": "1.83GB",
+     "title": "HEZ-763"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:7E3C95A977FAFAD26276F298CB8CC443300C3259&amp;dn=HEZ-763",
+     "size": "7.23GB",
+     "title": "HEZ-763"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:D57C0C62E79BE74D7DFEB8C6A35FB3CD022B2084&amp;dn=hez-763",
+     "size": "7.26GB",
+     "title": "hez-763"
+    }
+   ],
+   "enriched_at": "2026-12-30T19:11:23+00:00"
   },
   {
    "javdb_id": "bKx2ka",
