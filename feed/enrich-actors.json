@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "actors",
- "generated_at": "2026-12-31T19:12:08+00:00",
+ "generated_at": "2027-01-01T19:18:03+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -3854,6 +3854,19 @@
    "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/023/72492.jpg",
    "gender": "female",
    "enriched_at": "2026-11-18T19:19:40+00:00"
+  },
+  {
+   "javdb_id": null,
+   "name": "永瀬しおり",
+   "birthday": "2000-01-30",
+   "height_cm": 157,
+   "bust": 80,
+   "waist": 54,
+   "hip": 84,
+   "cup": "C",
+   "avatar_hires": "https://www.minnano-av.com/p_actress_125_125/069/100069.jpg",
+   "gender": "female",
+   "enriched_at": "2027-01-01T19:16:07+00:00"
   },
   {
    "javdb_id": null,

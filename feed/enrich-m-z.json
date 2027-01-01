@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-z",
- "generated_at": "2026-12-31T19:12:11+00:00",
+ "generated_at": "2027-01-01T19:27:48+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -2969,6 +2969,33 @@
    "cover_hires_url": "http://163.47.40.207:8901/zJrz4.jpg",
    "release_date": "2022-01-07",
    "enriched_at": "2026-11-27T19:11:48+00:00"
+  },
+  {
+   "javdb_id": "zKO4x4",
+   "code": "URE097",
+   "plot": "累計12万DL越え！！原作:clone人間「NTRミッドナイトプール」が実写化！！結婚を機に仕事を辞めて家庭に収まった陽子。ある日、夫の下で働く元部下・渡辺とナイトプールへ2人きりで行くことに…。彼女を密かに慕い続けていた渡辺は、そこで行われる饗宴に乗じて彼女の熟れた肉体を強引に弄ぶ。勢いに流された陽子は、隠されてた雌の本性を晒され、卑猥に悶え狂い続けた。そして宴を終えた後も彼女の肉体は狂乱を求め疼き…。",
+   "plot_source": "dmm",
+   "director": "きとるね川口",
+   "maker": "マドンナ",
+   "duration_min": 148,
+   "score": 3.85,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00097/ure00097jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/VAAtGWQc-Gdl7xhHllanf_cZbh23VSQ_9wglcPlRYCqDmOmTYTqABj8XxhZED/ure00097hhb.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/zKO4x4.jpg",
+   "release_date": "2023-08-18",
+   "enriched_at": "2027-01-01T19:11:53+00:00"
   },
   {
    "javdb_id": "zKPapy",

@@ -1,9 +1,36 @@
 {
  "board": "enrich",
  "term": "m-o",
- "generated_at": "2026-12-31T19:12:11+00:00",
+ "generated_at": "2027-01-01T19:27:48+00:00",
  "source": "enrichment-v1",
  "entries": [
+  {
+   "javdb_id": "O26KD0",
+   "code": "URE091",
+   "plot": "専属・一乃あおいデビュー一周年を記念して快楽調教の匠・中華なると:原作「准教授亜砂子」と実写化コラボ！正義感が強く、セクハラには滅法厳しい准教授・亜砂子（一乃）。そんな彼女に執着するエロ市長・出鱈揉路（でたらもみじ）が彼女を快楽調教！徹底して行われる性感改造に、さすがの亜砂子も快楽に溺れていき…。そして彼女を確実に我がモノにせんと、出鱈はさらなる調教を実行するのだった―。",
+   "plot_source": "dmm",
+   "director": "きとるね川口",
+   "maker": "マドンナ",
+   "duration_min": 198,
+   "score": 4.63,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00091/ure00091jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/A3EHMgclz6NGTAfYD1AWra72cF036UHKYvPpploK-kz4A00stpb6UwsJ42Dy3/ure00091hhb.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/O26KD0.jpg",
+   "release_date": "2023-04-07",
+   "enriched_at": "2027-01-01T19:11:53+00:00"
+  },
   {
    "javdb_id": "O2yJ0",
    "code": "SNIS854",

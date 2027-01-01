@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-a",
- "generated_at": "2026-12-31T19:12:11+00:00",
+ "generated_at": "2027-01-01T19:27:48+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -1330,6 +1330,78 @@
    "cover_hires_url": "http://163.47.40.207:8901/Aqb7ay.jpg",
    "release_date": "2025-02-06",
    "enriched_at": "2026-11-18T19:11:22+00:00"
+  },
+  {
+   "javdb_id": "AqpBM",
+   "code": "HMPD10021",
+   "director": "五右衛門",
+   "maker": "h.m.p",
+   "duration_min": 148,
+   "cover_hires_url": "http://163.47.40.207:8901/AqpBM.jpg",
+   "release_date": "2017-03-03",
+   "magnets": [
+    {
+     "link": "magnet:?xt=urn:btih:688BACF198CC62F4EB96423AC671BB6E7A1BCF62&amp;dn=21bt.net-HMPD10021.mp4",
+     "size": "1.39GB",
+     "title": "21bt-HMPD10021.mp4"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:4C7E4904C5BC21B80864D2D69BF2B7A3F27FB798&amp;dn=%5BFHD%5DHMPD-10021",
+     "size": "7.78GB",
+     "title": "[FHD]HMPD-10021"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:767AF29284C499D1089CADDDDB635338E7B1B30C&amp;dn=HMPD-10021",
+     "size": "1.75GB",
+     "title": "HMPD-10021"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:8FE761D56C5249808938ED0F0DECA3D7C9ECBFE4&amp;dn=HMPD-10021",
+     "size": "1.8GB",
+     "title": "HMPD-10021"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:0A637BE1D016FDFF9341045DDB3648AFE18FDF19&amp;dn=HMPD-10021",
+     "size": "1.92GB",
+     "title": "HMPD-10021"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:7DB72234AB014D45C84996CC5295F4E170503E56&amp;dn=21-bt.net-%5BFHD%5DHMPD-10021-FHD.mp4",
+     "size": "5.87GB",
+     "title": "21-bt-[FHD]HMPD-10021-FHD.mp4"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:66CA95FF5E8F77AC4F81ACCAF76FFAFB5CFE4F24&amp;dn=%5BThz.la%5Dhmpd-10021",
+     "size": "4.32GB",
+     "title": "[Thz]hmpd-10021"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:EFCE6146C03F41493976662B90B9E4285143B56C&amp;dn=HMPD-10021-AVI",
+     "size": "1.43GB",
+     "title": "HMPD-10021-AVI"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:4054F92227478F01FE1463641938AF50AADC3E3E&amp;dn=HMPD-10021.HD",
+     "size": "3.27GB",
+     "title": "HMPD-10021.HD"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:71618E7644D464E3426E5D0198055BD4D0FE5B92&amp;dn=0308-hmpd-10021-FHD",
+     "size": "5.92GB",
+     "title": "0308-hmpd-10021-FHD"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:AB9DF0B91AEE50A3C4153A57625F3913F22D0167&amp;dn=HMPD-10021",
+     "size": "1.39GB",
+     "title": "HMPD-10021"
+    },
+    {
+     "link": "magnet:?xt=urn:btih:802DFC4CB3EDF70E431054613D4756785135C7F0&amp;dn=0302-hmpd-10021",
+     "size": "2.82GB",
+     "title": "0302-hmpd-10021"
+    }
+   ],
+   "enriched_at": "2027-01-01T19:11:47+00:00"
   },
   {
    "javdb_id": "Aqq3m",

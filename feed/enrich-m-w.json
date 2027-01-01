@@ -1,7 +1,7 @@
 {
  "board": "enrich",
  "term": "m-w",
- "generated_at": "2026-12-31T19:12:11+00:00",
+ "generated_at": "2027-01-01T19:27:48+00:00",
  "source": "enrichment-v1",
  "entries": [
   {
@@ -2138,6 +2138,33 @@
    "cover_hires_url": "http://163.47.40.207:8901/w8Z2D.jpg",
    "release_date": "2020-11-06",
    "enriched_at": "2026-11-22T19:11:48+00:00"
+  },
+  {
+   "javdb_id": "w8qm2",
+   "code": "URE059",
+   "plot": "人気NTR同人作家あらくれの「寝取られた人妻と寝取られる人妻」をマドンナ専属・妃ひかりで初実写化！同じマンションの由美子（吉根ゆりあ）に誘われて町内会の下見旅行へ同行した歩美（妃ひかり）。すると同行したのは町内会長だけでなく、永田という男まで現れ警戒する歩美だが…。睡眠薬を仕込まれてしまい、永田になすすべなく犯●れてしまう。由美子を守れなかった罪悪感の中で快楽堕ちしてしまう歩美だが、由美子は…。",
+   "plot_source": "dmm",
+   "director": "きとるね川口",
+   "maker": "マドンナ",
+   "duration_min": 208,
+   "score": 4.3,
+   "score_source": "dmm",
+   "stills": [
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-1.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-2.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-3.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-4.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-5.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-6.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-7.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-8.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-9.jpg",
+    "https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/ure00059/ure00059jp-10.jpg"
+   ],
+   "trailer_url": "https://tencc3001.dmm.co.jp/pv/AwkbMwoXzNRFYsv-ViV1YZ2zAiJLs344vtTR2fBhUPiFX0fqgBUX7A4xWnkiy/ure00059_mhb_w.mp4",
+   "cover_hires_url": "http://163.47.40.207:8901/w8qm2.jpg",
+   "release_date": "2020-10-03",
+   "enriched_at": "2027-01-01T19:11:53+00:00"
   },
   {
    "javdb_id": "w9x6n",
