@@ -440,6 +440,7 @@ final class Pan115PlayerViewModel: ObservableObject {
     }
     private(set) var currentFile: Pan115Client.FileItem?
     var currentEpisode: Pan115Client.FileItem? { currentFile }
+    private var currentMovieID: String?
     private var refreshing = false
     private var refreshUsed = false
     private var fallbackUsed = false
@@ -473,13 +474,30 @@ final class Pan115PlayerViewModel: ObservableObject {
             ?? Pan115PlaybackCache.magnet(for: movie.id)
             ?? ""
 
+        currentMovieID = movie.id
         do {
+            // Build 385: cached movie -> file skips the full-drive search
+            // entirely (CloudDrive-style: pick_code already known, one
+            // downurl and play). The version list refreshes in background.
+            if let cachedFile = Pan115PlaybackCache.file(for: movie.id) {
+                status = "缓存命中，获取 115 原文件地址…"
+                episodes = [cachedFile]
+                do {
+                    try await play(file: cachedFile, cookie: cookie)
+                    refreshEpisodesInBackground(keyword: keyword, cookie: cookie)
+                    return
+                } catch {
+                    // Stale cache (file deleted/moved): drop it and search.
+                    Pan115PlaybackCache.clearFile(movieID: movie.id)
+                }
+            }
             status = "正在 115 中搜索 \(keyword)…"
             if let existing = try? await Pan115Client.shared.findMatchedVideos(
-                keyword: keyword, cookie: cookie, limit: 100
+                keyword: keyword, cookie: cookie, limit: 30
             ) {
                 episodes = existing
                 try await play(file: existing[0], cookie: cookie)
+                refreshEpisodesInBackground(keyword: keyword, cookie: cookie)
                 return
             }
 
@@ -560,7 +578,7 @@ final class Pan115PlayerViewModel: ObservableObject {
             showNotice("原文件播放失败，正在刷新一次地址…")
             if let fresh = try? await Pan115Client.shared.originalStream(pickCode: file.pickCode, cookie: Pan115Settings.shared.cookie) {
                 guard token == generation else { return }
-                Self.originalCache[file.pickCode] = (fresh, Date())
+                Pan115OriginalStreamCache.store(fresh, pickCode: file.pickCode)
                 activate(fresh)
                 return
             }
@@ -577,6 +595,9 @@ final class Pan115PlayerViewModel: ObservableObject {
                 return
             }
         }
+        // Build 385: refresh + HLS both failed — the cached file may be
+        // gone, so the next open re-searches instead of trusting it.
+        if let currentMovieID { Pan115PlaybackCache.clearFile(movieID: currentMovieID) }
         errorMessage = "播放失败，原文件及可用 HLS 已尝试；请重新打开或检查 Cookie。"
     }
 
@@ -610,6 +631,10 @@ final class Pan115PlayerViewModel: ObservableObject {
         do {
             let deleted = try await Pan115Client.shared.deleteFiles(cid: file.cid, fileIDs: [file.fileID], cookie: Pan115Settings.shared.cookie)
             guard deleted == 1 else { throw Pan115Error.api("115 未确认删除") }
+            if let currentMovieID,
+               Pan115PlaybackCache.file(for: currentMovieID)?.pickCode == file.pickCode {
+                Pan115PlaybackCache.clearFile(movieID: currentMovieID)
+            }
             let remaining = episodes.filter { $0.fileID != file.fileID }
             episodes = remaining
             if remaining.isEmpty {
@@ -659,7 +684,7 @@ final class Pan115PlayerViewModel: ObservableObject {
         while Date().timeIntervalSince(start) < timeout {
             // Build 365: three probes in parallel, 1 s poll (was serial + 2 s).
             async let videosTask = try? Pan115Client.shared.findMatchedVideos(
-                keyword: keyword, cookie: cookie, limit: 100)
+                keyword: keyword, cookie: cookie, limit: 30)
             async let fileTask = try? Pan115Client.shared.findMatchedVideo(
                 keyword: keyword, cookie: cookie, folderCID: folderCID, requireMatch: true)
             async let tasksTask = try? Pan115Client.shared.listOfflineTasks(cookie: cookie)
@@ -684,16 +709,12 @@ final class Pan115PlayerViewModel: ObservableObject {
             try await Task.sleep(nanoseconds: 1_000_000_000)
         }
         if let files = try? await Pan115Client.shared.findMatchedVideos(
-            keyword: keyword, cookie: cookie, limit: 100
+            keyword: keyword, cookie: cookie, limit: 30
         ), !files.isEmpty {
             return files
         }
         throw Pan115Error.timeout
     }
-
-    /// Build 365: in-memory original-stream cache (signed URL never persisted,
-    /// 100 s TTL, well under the 120 s refresh threshold in select()).
-    private static var originalCache: [String: (stream: Pan115Client.PlayStream, at: Date)] = [:]
 
     private func play(file: Pan115Client.FileItem, cookie: String) async throws {
         resetNotices()
@@ -707,15 +728,15 @@ final class Pan115PlayerViewModel: ObservableObject {
         // Build 365: original + HLS lookups run in parallel and playback starts
         // as soon as the original is ready; the HLS list (quality menu /
         // fallback) merges in the background instead of blocking first frame.
-        if let cached = Self.originalCache[file.pickCode],
-           Date().timeIntervalSince(cached.at) < 100 {
-            streams = [cached.stream]
-            activate(cached.stream)
+        if let cached = Pan115OriginalStreamCache.stream(pickCode: file.pickCode) {
+            streams = [cached]
+            activate(cached)
+            cacheCurrentFile(file)
             Task { [weak self] in
                 let hls = (try? await Pan115Client.shared.streamsForVideo(
                     pickCode: file.pickCode, cookie: cookie, filename: file.name)) ?? []
                 guard let self, token == self.generation, !hls.isEmpty else { return }
-                self.streams = [cached.stream] + hls
+                self.streams = [cached] + hls
             }
             return
         }
@@ -728,9 +749,10 @@ final class Pan115PlayerViewModel: ObservableObject {
         }
         let original = try? await Pan115Client.shared.originalStream(pickCode: file.pickCode, cookie: cookie)
         if let original {
-            Self.originalCache[file.pickCode] = (original, Date())
+            Pan115OriginalStreamCache.store(original, pickCode: file.pickCode)
             streams = [original]
             activate(original)
+            cacheCurrentFile(file)
             Task { [weak self] in
                 let hls = await hlsTask.value
                 guard let self, token == self.generation, !hls.isEmpty else { return }
@@ -742,7 +764,82 @@ final class Pan115PlayerViewModel: ObservableObject {
         streams = hls
         guard let best = streams.first else { throw Pan115Error.playURLNotFound }
         activate(best)
+        cacheCurrentFile(file)
         showNotice("原文件地址不可用，使用 HLS 转码")
+    }
+
+    /// Build 385: remember movie -> file after a successful start so the
+    /// next open (or the detail-page prefetch) skips the search.
+    private func cacheCurrentFile(_ file: Pan115Client.FileItem) {
+        guard let currentMovieID else { return }
+        Pan115PlaybackCache.saveFile(movieID: currentMovieID, file: file)
+    }
+
+    /// Build 385: merge the full version list behind playback. The race in
+    /// findMatchedVideos returns the first variant's hits; this refresh
+    /// (same race, background) fills in any other versions for the menu.
+    private func refreshEpisodesInBackground(keyword: String, cookie: String) {
+        let token = generation
+        Task { [weak self] in
+            guard let found = try? await Pan115Client.shared.findMatchedVideos(
+                keyword: keyword, cookie: cookie, limit: 30), !found.isEmpty else { return }
+            guard let self, token == self.generation else { return }
+            var merged = found
+            for episode in self.episodes
+            where !merged.contains(where: { $0.pickCode == episode.pickCode }) {
+                merged.append(episode)
+            }
+            self.episodes = merged
+        }
+    }
+
+    private static var prefetching: Set<String> = []
+
+    /// Build 385: detail-page prefetch. Warms the movie -> file cache and
+    /// the 100 s original-stream cache so tapping 播放 115 原画 starts
+    /// without the search (and usually without the downurl wait).
+    /// Fire-and-forget, deduped per movie, silent on failure.
+    static func prefetch(movie: Movie) {
+        let settings = Pan115Settings.shared
+        guard settings.isConfigured, !prefetching.contains(movie.id) else { return }
+        if let file = Pan115PlaybackCache.file(for: movie.id),
+           Pan115OriginalStreamCache.stream(pickCode: file.pickCode) != nil {
+            return
+        }
+        prefetching.insert(movie.id)
+        let cookie = settings.cookie
+        Task { @MainActor in
+            defer { prefetching.remove(movie.id) }
+            var file = Pan115PlaybackCache.file(for: movie.id)
+            if file == nil {
+                file = try? await Pan115Client.shared.findMatchedVideos(
+                    keyword: movie.displayNumber, cookie: cookie, limit: 30).first
+                if let file { Pan115PlaybackCache.saveFile(movieID: movie.id, file: file) }
+            }
+            guard let file,
+                  Pan115OriginalStreamCache.stream(pickCode: file.pickCode) == nil,
+                  let stream = try? await Pan115Client.shared.originalStream(
+                      pickCode: file.pickCode, cookie: cookie) else { return }
+            Pan115OriginalStreamCache.store(stream, pickCode: file.pickCode)
+        }
+    }
+}
+
+/// Build 365/385: in-memory original-stream cache shared by playback and
+/// detail-page prefetch (signed URL never persisted, 100 s TTL, well under
+/// the 120 s refresh threshold in select()).
+@MainActor
+enum Pan115OriginalStreamCache {
+    private static var entries: [String: (stream: Pan115Client.PlayStream, at: Date)] = [:]
+
+    static func stream(pickCode: String) -> Pan115Client.PlayStream? {
+        guard let entry = entries[pickCode],
+              Date().timeIntervalSince(entry.at) < 100 else { return nil }
+        return entry.stream
+    }
+
+    static func store(_ stream: Pan115Client.PlayStream, pickCode: String) {
+        entries[pickCode] = (stream, Date())
     }
 }
 
@@ -755,5 +852,26 @@ enum Pan115PlaybackCache {
 
     static func magnet(for movieID: String) -> String? {
         UserDefaults.standard.string(forKey: key(movieID))
+    }
+
+    // Build 385: movie -> 115 file (name/pickCode/fileID/cid/size only;
+    // the signed play URL is never persisted).
+    private static func fileKey(_ movieID: String) -> String { "avdb.115.file.\(movieID)" }
+
+    static func saveFile(movieID: String, file: Pan115Client.FileItem) {
+        guard !file.pickCode.isEmpty,
+              let data = try? JSONEncoder().encode(file) else { return }
+        UserDefaults.standard.set(data, forKey: fileKey(movieID))
+    }
+
+    static func file(for movieID: String) -> Pan115Client.FileItem? {
+        guard let data = UserDefaults.standard.data(forKey: fileKey(movieID)),
+              let file = try? JSONDecoder().decode(Pan115Client.FileItem.self, from: data),
+              !file.pickCode.isEmpty else { return nil }
+        return file
+    }
+
+    static func clearFile(movieID: String) {
+        UserDefaults.standard.removeObject(forKey: fileKey(movieID))
     }
 }

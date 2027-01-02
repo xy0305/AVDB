@@ -215,6 +215,11 @@ struct KSChromePlayer: View {
     /// Build 378: watchdog for a seek whose completion never arrives or reports finished == false.
     @State private var seekWatchdog: Task<Void, Never>?
     @State private var seekWatchdogRetried = false
+    /// Build 385: post-seek buffering watchdog (seek finished but the
+    /// engine spins without time advancing). Stage 0 = none, 1 = micro-seek
+    /// retry used, 2 = handed to onPlaybackFailure.
+    @State private var seekBufferWatchdog: Task<Void, Never>?
+    @State private var seekRecoveryStage = 0
     @State private var horizontalDrag = false
     @State private var scrubStart: Double = 0
     @State private var skipHUD: SkipHUD?
@@ -248,6 +253,14 @@ struct KSChromePlayer: View {
         // path already sets automaticallyWaitsToMinimizeStalling=false).
         o.isSecondOpen = true
         o.preferredForwardBufferDuration = 1.5
+        // Build 385: KSPlayer defaults are already isAccurateSeek=false
+        // (keyframe seek, no zero-tolerance frame hunt on big 115 files)
+        // and maxBufferDuration=30; pin both so a KSPlayer bump cannot
+        // silently change seek behaviour. preferredForwardBufferDuration
+        // stays 1.5: with isSecondOpen the seek playable threshold is
+        // half of it, so raising it after a seek would delay first frame.
+        o.isAccurateSeek = false
+        o.maxBufferDuration = 30
         o.videoAdaptable = fillMode != .stretch
         o.canStartPictureInPictureAutomaticallyFromInline = false
         return o
@@ -335,6 +348,9 @@ struct KSChromePlayer: View {
             seekPending = false
             seekWatchdog?.cancel()
             seekWatchdog = nil
+            seekBufferWatchdog?.cancel()
+            seekBufferWatchdog = nil
+            seekRecoveryStage = 0
             throughput.reset()
             downloadSpeed = nil
             cancelPlayerDrag()
@@ -377,6 +393,8 @@ struct KSChromePlayer: View {
         seekPending = false
         seekWatchdog?.cancel()
         seekWatchdog = nil
+        seekBufferWatchdog?.cancel()
+        seekBufferWatchdog = nil
         cancelPlayerDrag()
         hideTask?.cancel()
         tickTask?.cancel()
@@ -1061,6 +1079,7 @@ struct KSChromePlayer: View {
         seekPending = true
         lut.noteSeek()
         seekWatchdogRetried = false
+        seekRecoveryStage = 0
         issueSeek(time: start, autoPlay: true, token: token)
         armSeekWatchdog(time: start, autoPlay: true, token: token)
         currentTime = start
@@ -1220,6 +1239,13 @@ struct KSChromePlayer: View {
 
     private func seek(to time: TimeInterval) {
         guard let layer = coordinator.playerLayer, time.isFinite else { return }
+        // Build 385: scrub preview extraction shares the 115 CDN link;
+        // stop it on every seek path (slider, tap, horizontal drag, skip)
+        // so it cannot compete with the seek's own range requests.
+        seekPreview.cancel()
+        seekRecoveryStage = 0
+        seekBufferWatchdog?.cancel()
+        seekBufferWatchdog = nil
         seekGeneration += 1
         let token = seekGeneration
         seekPending = true
@@ -1247,6 +1273,10 @@ struct KSChromePlayer: View {
                     seekWatchdog?.cancel()
                     seekWatchdog = nil
                     seekPending = false
+                    // Build 385: finished only means the seek landed; the
+                    // engine can still spin in buffering forever (the 378
+                    // watchdog is cancelled above). Watch for that.
+                    if autoPlay { armSeekBufferWatchdog(time: time, token: token) }
                     return
                 }
                 // Latest seek did not finish. Retry once shortly (engine may not have been seekable),
@@ -1289,8 +1319,44 @@ struct KSChromePlayer: View {
         if autoPlay, layer.state != .paused, layer.state != .playedToTheEnd, layer.state != .error {
             audio.begin()
             layer.play()
+            armSeekBufferWatchdog(time: layer.player.currentPlaybackTime, token: token)
         }
         syncTime()
+    }
+
+    /// Build 385: after a seek lands, if ~8 s pass with the engine still
+    /// buffering/preparing and playback time has not advanced past the
+    /// target, recover once with a same-position micro-seek + play; if it
+    /// sticks again, hand over to onPlaybackFailure (115 refresh/HLS
+    /// fallback). Only inside the post-seek window: a user pause, an ended
+    /// or errored engine, or time advancing (weak network making progress)
+    /// all disarm it without consuming the recovery.
+    private func armSeekBufferWatchdog(time: TimeInterval, token: Int) {
+        seekBufferWatchdog?.cancel()
+        seekBufferWatchdog = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard !Task.isCancelled, seekGeneration == token,
+                  !seekPending, !isSeeking,
+                  let layer = coordinator.playerLayer else { return }
+            guard layer.state != .paused, layer.state != .playedToTheEnd,
+                  layer.state != .error else { return }
+            let now = layer.player.currentPlaybackTime
+            let advanced = now.isFinite && now > time + 1
+            guard !advanced, isBuffering || !layer.player.isPlaying else { return }
+            if seekRecoveryStage == 0 {
+                seekRecoveryStage = 1
+                seekPreview.cancel()
+                audio.begin()
+                seekPending = true
+                seekWatchdogRetried = false
+                issueSeek(time: time, autoPlay: true, token: token)
+                armSeekWatchdog(time: time, autoPlay: true, token: token)
+            } else if seekRecoveryStage == 1, !failureReported {
+                seekRecoveryStage = 2
+                failureReported = true
+                onPlaybackFailure?()
+            }
+        }
     }
 
     private func formatTime(_ t: TimeInterval) -> String {

@@ -173,6 +173,12 @@ struct MovieDetailView: View {
         .onChange(of: movieID) { _, _ in
             showOnlinePlayback = false; onlinePlaybackModel.reset(); onlineVersions = false
         }
+        // Build 385: warm the 115 file/stream caches while the user reads
+        // the detail page, so 播放 115 原画 skips the search. Once per
+        // movie id; fire-and-forget and silent on failure.
+        .task(id: vm.movie?.id) {
+            if let movie = vm.movie { Pan115PlayerViewModel.prefetch(movie: movie) }
+        }
         .onChange(of: vm.movie?.displayNumber) { _, _ in
             onlinePlaybackModel.reset(); onlineVersions = false
         }

@@ -170,7 +170,9 @@ public final class Pan115Client: @unchecked Sendable {
         public var isRunning: Bool { status == 0 || status == 1 }
     }
 
-    public struct FileItem {
+    /// Build 385: Codable so the player can cache movie -> file (pick_code
+    /// included, signed URL never) in UserDefaults and skip the search.
+    public struct FileItem: Codable {
         public let name: String
         public let pickCode: String
         public let fileID: String
@@ -304,6 +306,9 @@ public final class Pan115Client: @unchecked Sendable {
             guard let url = URL(string: u) else { continue }
             var req = URLRequest(url: url)
             req.httpMethod = "GET"
+            // Build 385: search is on the playback start path; fail over to the
+            // next host quickly instead of riding the 25 s session timeout.
+            req.timeoutInterval = 8
             appendCommonHeaders(&req, cookie: cookie)
             do {
                 let obj = try await json(for: req, retries: 1)
@@ -318,54 +323,51 @@ public final class Pan115Client: @unchecked Sendable {
     }
 
     /// 按番号匹配 115 的全部视频文件，支持同一番号多集。
+    /// Build 385: keyword variants race — the first variant that yields a
+    /// matching video returns immediately and the rest are cancelled, instead
+    /// of waiting for every variant (the slowest one used to gate playback).
+    /// The caller merges the full version list in the background.
     public func findMatchedVideos(
         keyword: String,
         cookie: String,
-        limit: Int = 100
+        limit: Int = 30
     ) async throws -> [FileItem] {
         let needle = normalizedKey(keyword)
         guard !needle.isEmpty else { throw Pan115Error.fileNotFound }
-        var result: [FileItem] = []
         var lastError: Error = Pan115Error.fileNotFound
-        // Build 365: keyword variants searched in parallel (was serial).
-        let variantResults = await withTaskGroup(
-            of: (Int, Result<[FileItem], Error>).self
-        ) { group in
-            for (index, variant) in searchKeywords(from: keyword).enumerated() {
+        let variants = searchKeywords(from: keyword)
+        return try await withThrowingTaskGroup(of: Result<[FileItem], Error>.self) { group in
+            for variant in variants {
                 group.addTask {
                     do {
-                        return (index, .success(try await self.searchFiles(
-                            keyword: variant, cookie: cookie, limit: limit)))
+                        return .success(try await self.searchFiles(
+                            keyword: variant, cookie: cookie, limit: limit))
                     } catch {
-                        return (index, .failure(error))
+                        return .failure(error)
                     }
                 }
             }
-            var collected: [(Int, Result<[FileItem], Error>)] = []
-            for await item in group { collected.append(item) }
-            return collected.sorted { $0.0 < $1.0 }
-        }
-        for (_, outcome) in variantResults {
-            let files: [FileItem]
-            switch outcome {
-            case .success(let found): files = found
-            case .failure(let error): lastError = error; continue
+            for try await outcome in group {
+                switch outcome {
+                case .success(let files):
+                    let hits = files.filter { file in
+                        !file.isDir && file.isVideo && !file.pickCode.isEmpty
+                            && self.nameMatches(file.name, keyword: keyword)
+                    }
+                    if !hits.isEmpty {
+                        group.cancelAll()
+                        return hits.sorted { lhs, rhs in
+                            let left = self.episodeNumber(lhs.name)
+                            let right = self.episodeNumber(rhs.name)
+                            if left != right { return left < right }
+                            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+                        }
+                    }
+                case .failure(let error):
+                    lastError = error
+                }
             }
-            let hits = files.filter { file in
-                !file.isDir && file.isVideo && !file.pickCode.isEmpty
-                    && nameMatches(file.name, keyword: keyword)
-            }
-            let known = Set(result.map { $0.fileID.isEmpty ? $0.pickCode : $0.fileID })
-            result.append(contentsOf: hits.filter {
-                !known.contains($0.fileID.isEmpty ? $0.pickCode : $0.fileID)
-            })
-        }
-        guard !result.isEmpty else { throw lastError }
-        return result.sorted { lhs, rhs in
-            let left = episodeNumber(lhs.name)
-            let right = episodeNumber(rhs.name)
-            if left != right { return left < right }
-            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            throw lastError
         }
     }
 
