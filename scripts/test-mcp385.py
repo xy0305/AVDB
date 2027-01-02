@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '384' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '385' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 384;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 385;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 384' in wf
-assert 'scripts/package-lut384.py' in wf and 'AVDB-384-release' in wf
-assert '  mcp-384:' in wf and wf.count('python3 scripts/test-mcp384.py') >= 2
-pkg = (r / 'scripts/package-lut384.py').read_text()
-assert "=='384'" in pkg and 'AVDB-unsigned-1.0.2-384-startup.ipa' in pkg
+assert 'Home HQ posters App 385' in wf
+assert 'scripts/package-lut385.py' in wf and 'AVDB-385-release' in wf
+assert '  mcp-385:' in wf and wf.count('python3 scripts/test-mcp385.py') >= 2
+pkg = (r / 'scripts/package-lut385.py').read_text()
+assert "=='385'" in pkg and 'AVDB-unsigned-1.0.2-385-startup.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
@@ -105,7 +105,7 @@ assert stack.count('{') == stack.count('}')
 # captured by the background-merge closure (365 CI: capturing 'async let'
 # variables is not supported).
 pan115 = (r / 'AVDB/Views/Player/Pan115PlayerView.swift').read_text()
-for needle in ('PlaybackStartupLog', 'let hlsTask = Task {', 'await hlsTask.value', 'originalCache',
+for needle in ('PlaybackStartupLog', 'let hlsTask = Task {', 'await hlsTask.value', 'Pan115OriginalStreamCache',
                'async let magnetsTask', 'async let videosTask'):
     assert needle in pan115, needle
 assert 'async let hlsTask' not in pan115
@@ -117,7 +117,7 @@ for _name in _async_names:
     for _m in _re.finditer(r'Task \{[^}]*\b' + _name + r'\b', pan115, _re.S):
         raise AssertionError(f'async let {_name} captured in Task closure')
 client = (r / 'AVDB/Services/Pan115Client.swift').read_text()
-assert 'withTaskGroup' in client
+assert 'withThrowingTaskGroup' in client  # Build 385: variant race
 player = (r / 'AVDB/Views/Player/PlayerView.swift').read_text()
 assert 'o.isSecondOpen = true' in player
 assert 'o.preferredForwardBufferDuration = 1.5' in player
