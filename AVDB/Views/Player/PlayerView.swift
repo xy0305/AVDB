@@ -138,6 +138,25 @@ final class PlayerViewModel: ObservableObject {
     }
 }
 
+/// Build 387: position to restore after a failure-driven stream swap.
+/// Pan115/ONE replace the player instance (.id(url)) on refresh/HLS
+/// fallback, so the target must survive outside @State; keyed by
+/// resumeKey/progressID and consumed by the next instance's applyResume.
+final class FailureResumeBox: @unchecked Sendable {
+    static let shared = FailureResumeBox()
+    private let lock = NSLock()
+    private var entries: [String: (position: Double, at: Date)] = [:]
+    func save(_ key: String, position: Double) {
+        lock.lock(); entries[key] = (position, Date()); lock.unlock()
+    }
+    func take(_ key: String) -> Double? {
+        lock.lock(); defer { lock.unlock() }
+        guard let entry = entries.removeValue(forKey: key),
+              Date().timeIntervalSince(entry.at) < 600 else { return nil }
+        return entry.position
+    }
+}
+
 /// 横屏铺满 + 进度条 + 左亮度右音量。
 struct KSChromePlayer: View {
     let url: URL
@@ -220,6 +239,12 @@ struct KSChromePlayer: View {
     /// retry used, 2 = handed to onPlaybackFailure.
     @State private var seekBufferWatchdog: Task<Void, Never>?
     @State private var seekRecoveryStage = 0
+    /// Build 387: seek-window error tolerance. An .error while seekPending
+    /// or within 10 s of the last seek gets one same-position retry before
+    /// it is handed to onPlaybackFailure (115 refresh/HLS fallback).
+    @State private var lastSeekAt: Date?
+    @State private var lastSeekTarget: Double = 0
+    @State private var seekErrorRetried = false
     @State private var horizontalDrag = false
     @State private var scrubStart: Double = 0
     @State private var skipHUD: SkipHUD?
@@ -272,7 +297,9 @@ struct KSChromePlayer: View {
                 .frame(width: geo.size.width, height: geo.size.height)
         }
         .overlay(alignment: .top) {
-            if let playbackDiagnostic {
+            // Build 387: diagnostic only once failure is final (reported);
+            // a transient seek-window error being retried shows no banner.
+            if failureReported, let playbackDiagnostic {
                 Text(playbackDiagnostic.display)
                     .font(.caption).foregroundStyle(.white)
                     .padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
@@ -351,6 +378,8 @@ struct KSChromePlayer: View {
             seekBufferWatchdog?.cancel()
             seekBufferWatchdog = nil
             seekRecoveryStage = 0
+            lastSeekAt = nil
+            seekErrorRetried = false
             throughput.reset()
             downloadSpeed = nil
             cancelPlayerDrag()
@@ -1032,12 +1061,21 @@ struct KSChromePlayer: View {
                     audio.end()
                 }
                 if state == .error, !failureReported {
-                    if playbackDiagnostic == nil {
-                        playbackDiagnostic = PlaybackDiagnostic(stage: .decode, category: .unknown,
-                            host: PlaybackDiagnostic.resourceHost(url))
+                    // Build 387: dragging the progress bar can push the
+                    // engine into .error on the 115 CDN link; retry the
+                    // same position once instead of failing immediately
+                    // (which flashed the "….net 播放失败" banner and lost
+                    // the dragged position on refresh).
+                    if inSeekErrorWindow, !seekErrorRetried {
+                        seekErrorRetried = true
+                        retrySeekAfterError()
+                    } else {
+                        reportPlaybackFailure()
                     }
-                    failureReported = true
-                    onPlaybackFailure?()
+                }
+                if state.isPlaying || state == .readyToPlay {
+                    // Recovery succeeded: no stale diagnostic banner.
+                    playbackDiagnostic = nil
                 }
                 isPlaying = state.isPlaying
                 if state == .paused { flushHistory(force: true) }
@@ -1066,6 +1104,27 @@ struct KSChromePlayer: View {
     /// Build 280: 番号+来源 position first, then the legacy per-item PlaybackProgressStore (115 / 糖心).
     /// Items watched beyond 95 % (or within the last 15 s) start from the beginning.
     private func applyResume() {
+        // Build 387: failure-swap position wins over stored resume and
+        // over startFromBeginning (the user dragged there this session).
+        if let key = resumeKey ?? progressID,
+           let pending = FailureResumeBox.shared.take(key), pending.isFinite, pending >= 1 {
+            let engineDuration = coordinator.playerLayer?.player.duration ?? 0
+            let start = engineDuration > 2 ? min(pending, engineDuration - 1) : pending
+            seekGeneration += 1
+            let token = seekGeneration
+            seekPending = true
+            lut.noteSeek()
+            seekWatchdogRetried = false
+            seekRecoveryStage = 0
+            lastSeekAt = Date()
+            lastSeekTarget = start
+            seekErrorRetried = false
+            issueSeek(time: start, autoPlay: true, token: token)
+            armSeekWatchdog(time: start, autoPlay: true, token: token)
+            currentTime = start
+            seekValue = start
+            return
+        }
         var saved: (Double, Double)?
         if let resumeKey, let entry = PlaybackResumeStore.shared.entry(resumeKey, scope: historyScope) {
             saved = (entry.position, entry.length)
@@ -1160,8 +1219,7 @@ struct KSChromePlayer: View {
                 sampleThroughput()
                 publishVideoMetrics(timedOut: Date().timeIntervalSince(start) > 30)
                 if !hasStarted, !failureReported, Date().timeIntervalSince(start) > 30, onPlaybackFailure != nil {
-                    failureReported = true
-                    onPlaybackFailure?()
+                    reportPlaybackFailure()
                 }
                 lut.tick(coordinator.playerLayer?.player as? KSAVPlayer)
             }
@@ -1246,6 +1304,9 @@ struct KSChromePlayer: View {
         // so it cannot compete with the seek's own range requests.
         seekPreview.cancel()
         showChromeForSeek()
+        lastSeekAt = Date()
+        lastSeekTarget = time
+        seekErrorRetried = false
         seekRecoveryStage = 0
         seekBufferWatchdog?.cancel()
         seekBufferWatchdog = nil
@@ -1321,6 +1382,12 @@ struct KSChromePlayer: View {
         seekPending = false
         scheduleHide()
         guard let layer = coordinator.playerLayer else { return }
+        // Build 387: seek retry exhausted with the engine still errored:
+        // hand over to refresh/HLS instead of sitting on a dead frame.
+        if layer.state == .error, !failureReported {
+            reportPlaybackFailure()
+            return
+        }
         // Only resume when the engine is not deliberately paused by the user and autoplay was wanted.
         if autoPlay, layer.state != .paused, layer.state != .playedToTheEnd, layer.state != .error {
             audio.begin()
@@ -1351,6 +1418,8 @@ struct KSChromePlayer: View {
             guard !advanced, isBuffering || !layer.player.isPlaying else { return }
             if seekRecoveryStage == 0 {
                 seekRecoveryStage = 1
+                lastSeekAt = Date()
+                lastSeekTarget = time
                 seekPreview.cancel()
                 audio.begin()
                 seekPending = true
@@ -1359,12 +1428,68 @@ struct KSChromePlayer: View {
                 armSeekWatchdog(time: time, autoPlay: true, token: token)
             } else if seekRecoveryStage == 1, !failureReported {
                 seekRecoveryStage = 2
-                failureReported = true
                 showChromeForSeek()
                 scheduleHide()
-                onPlaybackFailure?()
+                reportPlaybackFailure()
             }
         }
+    }
+
+    /// Build 387: true while a seek is in flight or landed <10 s ago.
+    private var inSeekErrorWindow: Bool {
+        if seekPending || isSeeking { return true }
+        guard let lastSeekAt else { return false }
+        return Date().timeIntervalSince(lastSeekAt) < 10
+    }
+
+    /// Build 387: one same-position retry after a seek-window .error.
+    /// play() on an errored KSPlayer layer re-prepares the item; the seek
+    /// then lands at the dragged target instead of refreshing the link.
+    private func retrySeekAfterError() {
+        let target = max(lastSeekTarget, seekPending || isSeeking ? seekValue : currentTime)
+        seekGeneration += 1
+        let token = seekGeneration
+        seekPending = true
+        seekWatchdogRetried = false
+        lastSeekAt = Date()
+        lastSeekTarget = target
+        showChromeForSeek()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard seekGeneration == token, playbackActive,
+                  let layer = coordinator.playerLayer else { return }
+            audio.begin()
+            layer.play()
+            issueSeek(time: target, autoPlay: true, token: token)
+            armSeekWatchdog(time: target, autoPlay: true, token: token)
+        }
+    }
+
+    /// Build 387: final failure handover. Persist the current target
+    /// position first so the refreshed/HLS stream resumes where the user
+    /// dragged to, not from the beginning or a stale resume point.
+    private func reportPlaybackFailure() {
+        guard !failureReported else { return }
+        let target = seekPending || isSeeking ? seekValue
+            : (inSeekErrorWindow ? max(currentTime, lastSeekTarget) : currentTime)
+        if target.isFinite, target >= 1 {
+            if let key = resumeKey ?? progressID {
+                FailureResumeBox.shared.save(key, position: target)
+            }
+            if let resumeKey {
+                PlaybackResumeStore.shared.save(resumeKey, position: target, length: duration,
+                                                scope: historyScope, force: true)
+            }
+            if let progressID {
+                PlaybackProgressStore.save(movieID: progressID, time: target, duration: duration)
+            }
+        }
+        if playbackDiagnostic == nil {
+            playbackDiagnostic = PlaybackDiagnostic(stage: .decode, category: .unknown,
+                host: PlaybackDiagnostic.resourceHost(url))
+        }
+        failureReported = true
+        onPlaybackFailure?()
     }
 
     private func formatTime(_ t: TimeInterval) -> String {
