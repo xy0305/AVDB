@@ -513,7 +513,7 @@ struct KSChromePlayer: View {
             isSeeking = true
             scrubStart = currentTime
             seekValue = currentTime
-            hideTask?.cancel()
+            showChromeForSeek()
         }
         // Build 356 (official 1.9.39 parity): non-linear drag mapping —
         // small drags fine-tune, large drags accelerate (SeekGestureCurve).
@@ -536,6 +536,7 @@ struct KSChromePlayer: View {
     }
 
     private func skip(by seconds: Double) {
+        showChromeForSeek()
         let next = min(max(duration, 0), max(0, currentTime + seconds))
         seek(to: next)
         currentTime = next
@@ -920,6 +921,7 @@ struct KSChromePlayer: View {
                         get: { isSeeking ? seekValue : currentTime },
                         set: { newValue in
                             guard !seekPending, duration.isFinite, duration > 0 else { return }
+                            showChromeForSeek()
                             isSeeking = true
                             seekValue = min(duration, max(0, newValue))
                             seekPreview.request(time: seekValue, duration: duration)
@@ -929,7 +931,7 @@ struct KSChromePlayer: View {
                 ) { editing in
                     if editing {
                         guard !seekPending, duration.isFinite, duration > 0 else { return }
-                        hideTask?.cancel()
+                        showChromeForSeek()
                         if !isSeeking { seekValue = min(duration, max(0, currentTime)) }
                         isSeeking = true
                         seekPreview.request(time: seekValue, duration: duration)
@@ -984,7 +986,7 @@ struct KSChromePlayer: View {
         guard !seekPending, !horizontalDrag, duration.isFinite, duration > 0, width > 0 else { return }
         let fraction = min(1, max(0, Double(x / width)))
         let target = duration * fraction
-        hideTask?.cancel()
+        showChromeForSeek()
         seekValue = target
         seek(to: target)
         currentTime = target
@@ -1243,6 +1245,7 @@ struct KSChromePlayer: View {
         // stop it on every seek path (slider, tap, horizontal drag, skip)
         // so it cannot compete with the seek's own range requests.
         seekPreview.cancel()
+        showChromeForSeek()
         seekRecoveryStage = 0
         seekBufferWatchdog?.cancel()
         seekBufferWatchdog = nil
@@ -1265,7 +1268,7 @@ struct KSChromePlayer: View {
     /// 2. KSMEPlayer (FFmpeg fallback) drops the seek without calling completion when its reader is
     ///    still .opened — possible right after readyToPlay, e.g. the resume seek on open.
     private func issueSeek(time: TimeInterval, autoPlay: Bool, token: Int) {
-        guard let layer = coordinator.playerLayer else { seekPending = false; return }
+        guard let layer = coordinator.playerLayer else { seekPending = false; scheduleHide(); return }
         layer.seek(time: time, autoPlay: autoPlay) { finished in
             Task { @MainActor in
                 guard seekGeneration == token else { return }
@@ -1277,6 +1280,8 @@ struct KSChromePlayer: View {
                     // engine can still spin in buffering forever (the 378
                     // watchdog is cancelled above). Watch for that.
                     if autoPlay { armSeekBufferWatchdog(time: time, token: token) }
+                    // Build 386: seek landed; chrome hides 5 s from here.
+                    scheduleHide()
                     return
                 }
                 // Latest seek did not finish. Retry once shortly (engine may not have been seekable),
@@ -1314,6 +1319,7 @@ struct KSChromePlayer: View {
         seekWatchdog?.cancel()
         seekWatchdog = nil
         seekPending = false
+        scheduleHide()
         guard let layer = coordinator.playerLayer else { return }
         // Only resume when the engine is not deliberately paused by the user and autoplay was wanted.
         if autoPlay, layer.state != .paused, layer.state != .playedToTheEnd, layer.state != .error {
@@ -1354,6 +1360,8 @@ struct KSChromePlayer: View {
             } else if seekRecoveryStage == 1, !failureReported {
                 seekRecoveryStage = 2
                 failureReported = true
+                showChromeForSeek()
+                scheduleHide()
                 onPlaybackFailure?()
             }
         }
@@ -1375,11 +1383,29 @@ struct KSChromePlayer: View {
         if showChrome { scheduleHide() }
     }
 
+    /// Build 386: any seek keeps the whole chrome (top bar, progress bar,
+    /// buttons) visible from drag start until the seek lands; the 5 s
+    /// auto-hide only counts from landing (see scheduleHide guard and the
+    /// reschedule on seek completion/recovery).
+    private func showChromeForSeek() {
+        hideTask?.cancel()
+        hideTask = nil
+        if !showChrome {
+            withAnimation(.easeInOut(duration: 0.2)) { showChrome = true }
+        }
+    }
+
     private func scheduleHide() {
         hideTask?.cancel()
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard !Task.isCancelled else { return }
+            // Build 386: never hide mid-seek; restart the 5 s clock so the
+            // chrome survives until the seek lands, then hides normally.
+            if seekPending || isSeeking {
+                scheduleHide()
+                return
+            }
             withAnimation { showChrome = false }
         }
     }
