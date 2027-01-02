@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build 386: 115 fast start + post-seek buffering recovery.
+"""Build 387: 115 fast start + post-seek buffering recovery.
 
 Static contracts only; start/seek timings verified on device.
 """
@@ -11,20 +11,20 @@ r = Path(__file__).resolve().parents[1]
 def read(p):
     return (r / p).read_text()
 
-# --- version machinery pin (roll 384->386) ---
+# --- version machinery pin (roll 384->387) ---
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = read('AVDB.xcodeproj/project.pbxproj')
-assert plist['CFBundleVersion'] == '386'
-assert pbx.count('CURRENT_PROJECT_VERSION = 386;') == 2
+assert plist['CFBundleVersion'] == '387'
+assert pbx.count('CURRENT_PROJECT_VERSION = 387;') == 2
 wf = read('.github/workflows/home-hq298.yml')
-assert 'Home HQ posters App 386' in wf
-assert 'feat/seek-chrome-386' in wf
-assert 'scripts/package-lut386.py' in wf and 'AVDB-386-release' in wf
-assert '  mcp-386:' in wf and wf.count('python3 scripts/test-mcp386.py') >= 2
+assert 'Home HQ posters App 387' in wf
+assert 'feat/seek-error-387' in wf
+assert 'scripts/package-lut387.py' in wf and 'AVDB-387-release' in wf
+assert '  mcp-387:' in wf and wf.count('python3 scripts/test-mcp387.py') >= 2
 assert 'python3 scripts/test-115fast385.py' in wf
-pkg = read('scripts/package-lut386.py')
-assert "=='386'" in pkg and 'AVDB-unsigned-1.0.2-386-startup.ipa' in pkg
-assert 'serverVersion = "386"' in read('AVDB/Services/MCPServer.swift')
+pkg = read('scripts/package-lut387.py')
+assert "=='387'" in pkg and 'AVDB-unsigned-1.0.2-387-startup.ipa' in pkg
+assert 'serverVersion = "387"' in read('AVDB/Services/MCPServer.swift')
 
 client = read('AVDB/Services/Pan115Client.swift')
 player = read('AVDB/Views/Player/Pan115PlayerView.swift')
@@ -76,4 +76,4 @@ assert 'o.maxBufferDuration = 30' in chrome
 assert 'o.isSecondOpen = true' in chrome
 assert 'o.preferredForwardBufferDuration = 1.5' in chrome
 
-print('test-115fast386 PASS')
+print('test-115fast387 PASS')

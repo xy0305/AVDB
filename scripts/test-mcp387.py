@@ -16,18 +16,18 @@ import plistlib
 r = Path(__file__).resolve().parents[1]
 plist = plistlib.loads((r / 'AVDB/Resources/Info.plist').read_bytes())
 pbx = (r / 'AVDB.xcodeproj/project.pbxproj').read_text()
-assert plist['CFBundleVersion'] == '386' and plist['CFBundleShortVersionString'] == '1.0.2'
+assert plist['CFBundleVersion'] == '387' and plist['CFBundleShortVersionString'] == '1.0.2'
 assert 'NSLocalNetworkUsageDescription' in plist
-assert pbx.count('CURRENT_PROJECT_VERSION = 386;') == 2
+assert pbx.count('CURRENT_PROJECT_VERSION = 387;') == 2
 for name in ('MCPServer.swift', 'MCPSettingsView.swift', 'MovieStackView.swift'):
     assert pbx.count(name) == 6, name  # build file(2) + ref(2) + group + sources
 
 wf = (r / '.github/workflows/home-hq298.yml').read_text()
-assert 'Home HQ posters App 386' in wf
-assert 'scripts/package-lut386.py' in wf and 'AVDB-386-release' in wf
-assert '  mcp-386:' in wf and wf.count('python3 scripts/test-mcp386.py') >= 2
-pkg = (r / 'scripts/package-lut386.py').read_text()
-assert "=='386'" in pkg and 'AVDB-unsigned-1.0.2-386-startup.ipa' in pkg
+assert 'Home HQ posters App 387' in wf
+assert 'scripts/package-lut387.py' in wf and 'AVDB-387-release' in wf
+assert '  mcp-387:' in wf and wf.count('python3 scripts/test-mcp387.py') >= 2
+pkg = (r / 'scripts/package-lut387.py').read_text()
+assert "=='387'" in pkg and 'AVDB-unsigned-1.0.2-387-startup.ipa' in pkg
 
 # --- MCP server contracts ---
 server = (r / 'AVDB/Services/MCPServer.swift').read_text()
@@ -117,7 +117,7 @@ for _name in _async_names:
     for _m in _re.finditer(r'Task \{[^}]*\b' + _name + r'\b', pan115, _re.S):
         raise AssertionError(f'async let {_name} captured in Task closure')
 client = (r / 'AVDB/Services/Pan115Client.swift').read_text()
-assert 'withThrowingTaskGroup' in client  # Build 386: variant race
+assert 'withThrowingTaskGroup' in client  # Build 387: variant race
 player = (r / 'AVDB/Views/Player/PlayerView.swift').read_text()
 assert 'o.isSecondOpen = true' in player
 assert 'o.preferredForwardBufferDuration = 1.5' in player
